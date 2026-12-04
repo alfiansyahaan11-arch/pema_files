@@ -38,7 +38,7 @@ class PartnerController extends Controller
             'caption'    => ['nullable', 'string', 'max:255'],
             'website'    => ['nullable', 'url', 'max:255'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
-            'logo'       => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:2048'],
+            'logo'       => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
         ], [
             'name.required'       => 'Nama wajib diisi.',
             'name.string'         => 'Nama harus berupa teks.',
@@ -49,9 +49,9 @@ class PartnerController extends Controller
             'website.max'         => 'URL website maksimal :max karakter.',
             'sort_order.integer'  => 'Urutan harus berupa angka.',
             'sort_order.min'      => 'Urutan minimal 0.',
-            'logo.image'          => 'File harus berupa gambar.',
-            'logo.mimes'          => 'Format logo harus jpeg, png, jpg, webp, atau svg.',
-            'logo.max'            => 'Ukuran logo maksimal :max KB.',
+            'logo.image'          => 'Logo harus berupa gambar JPG, PNG, atau WebP.',
+            'logo.mimes'          => 'Format logo harus JPG, PNG, atau WebP.',
+            'logo.max'            => 'Ukuran logo maksimal 2MB.',
         ]);
 
         // Ensure unique sort_order globally
@@ -84,7 +84,7 @@ class PartnerController extends Controller
             'caption'    => ['nullable', 'string', 'max:255'],
             'website'    => ['nullable', 'url', 'max:255'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
-            'logo'       => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:2048'],
+            'logo'       => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
         ], [
             'name.required'       => 'Nama wajib diisi.',
             'name.string'         => 'Nama harus berupa teks.',
@@ -95,9 +95,9 @@ class PartnerController extends Controller
             'website.max'         => 'URL website maksimal :max karakter.',
             'sort_order.integer'  => 'Urutan harus berupa angka.',
             'sort_order.min'      => 'Urutan minimal 0.',
-            'logo.image'          => 'File harus berupa gambar.',
-            'logo.mimes'          => 'Format logo harus jpeg, png, jpg, webp, atau svg.',
-            'logo.max'            => 'Ukuran logo maksimal :max KB.',
+            'logo.image'          => 'Logo harus berupa gambar JPG, PNG, atau WebP.',
+            'logo.mimes'          => 'Format logo harus JPG, PNG, atau WebP.',
+            'logo.max'            => 'Ukuran logo maksimal 2MB.',
         ]);
 
         // Ensure unique sort_order globally (exclude current item)
@@ -112,6 +112,9 @@ class PartnerController extends Controller
                 Storage::disk('public')->delete($partner->logo);
             }
             $validated['logo'] = $request->file('logo')->store('partners', 'public');
+        } elseif ($request->boolean('remove_logo') && $partner->logo) {
+            Storage::disk('public')->delete($partner->logo);
+            $validated['logo'] = null;
         }
 
         $partner->update($validated);

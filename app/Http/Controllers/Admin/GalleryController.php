@@ -15,7 +15,7 @@ class GalleryController extends Controller
             ->when($request->search, fn($q, $v) => $q->where('title', 'like', "%{$v}%"))
             ->orderBy('sort_order')
             ->orderBy('created_at', 'desc')
-            ->paginate(15)
+            ->paginate(10)
             ->appends(request()->query());
 
         return view('admin.galeri.index', compact('galleries'));

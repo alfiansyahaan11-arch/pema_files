@@ -17,10 +17,17 @@ class BannerController extends Controller
             ->when($request->filter === 'active', fn($q) => $q->where('is_active', true))
             ->when($request->filter === 'inactive', fn($q) => $q->where('is_active', false))
             ->orderBy('sort_order')
-            ->paginate(15)
+            ->paginate(12)
             ->appends(request()->query());
 
-        return view('admin.banner.index', compact('banners'));
+        // Ringkasan jumlah banner untuk kartu statistik
+        $stats = [
+            'total'    => Banner::count(),
+            'aktif'    => Banner::where('is_active', true)->count(),
+            'nonaktif' => Banner::where('is_active', false)->count(),
+        ];
+
+        return view('admin.banner.index', compact('banners', 'stats'));
     }
 
     public function create()
@@ -40,7 +47,7 @@ class BannerController extends Controller
             'image.required'     => 'Gambar wajib diisi.',
             'image.image'        => 'File harus berupa gambar.',
             'image.mimes'        => 'Format gambar harus jpeg, png, jpg, atau webp.',
-            'image.max'          => 'Ukuran gambar maksimal :max KB.',
+            'image.max'          => 'Ukuran gambar maksimal 5MB.',
             'title.string'       => 'Judul harus berupa teks.',
             'title.max'          => 'Judul maksimal :max karakter.',
             'link.url'           => 'Format URL tautan tidak valid.',
@@ -84,7 +91,7 @@ class BannerController extends Controller
         ], [
             'image.image'        => 'File harus berupa gambar.',
             'image.mimes'        => 'Format gambar harus jpeg, png, jpg, atau webp.',
-            'image.max'          => 'Ukuran gambar maksimal :max KB.',
+            'image.max'          => 'Ukuran gambar maksimal 5MB.',
             'title.string'       => 'Judul harus berupa teks.',
             'title.max'          => 'Judul maksimal :max karakter.',
             'link.url'           => 'Format URL tautan tidak valid.',

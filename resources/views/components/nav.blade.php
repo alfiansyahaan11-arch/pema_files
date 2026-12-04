@@ -1,6 +1,45 @@
-<nav x-data="{ mobileOpen: false, openDropdown: null, openSubDropdown: null }"
-     class="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-b border-gray-300 shadow-sm"
-     @click.outside="openDropdown = null; openSubDropdown = null">
+@php
+    $produkLink = \App\Models\Setting::getValue('produk_link', 'https://ipro.pema.co.id');
+    $PPIDLink = \App\Models\Setting::getValue('ppid_link', 'https://eppid.pema.co.id/');
+
+    // Struktur menu: satu sumber untuk tampilan desktop & mobile
+    $menu = [
+        ['label' => 'Beranda', 'url' => route('beranda'), 'aktif' => request()->routeIs('beranda')],
+        ['label' => 'Profil', 'key' => 'profil', 'aktif' => request()->routeIs('profil', 'direksi.*'), 'items' => [
+            ['Visi dan Misi',       route('profil') . '#visi-misi',   'fi-rs-bullseye-arrow', 'Arah & tujuan perusahaan'],
+            ['Sambutan Dirut',      route('profil') . '#sambutan',    'fi-rs-comment-alt',    'Pesan Direktur Utama'],
+            ['Sejarah PT PEMA',     route('profil') . '#sejarah',     'fi-rs-time-past',      'Perjalanan perusahaan'],
+            ['Stakeholder',         route('profil') . '#stakeholder', 'fi-rs-users-alt',      'Pemegang saham'],
+            ['Direksi & Komisaris', route('profil') . '#direksi',     'fi-rs-users',          'Jajaran manajemen'],
+        ]],
+        ['label' => 'Bisnis', 'key' => 'bisnis', 'aktif' => request()->routeIs('bisnis', 'bisnis.*'), 'items' => [
+            ['Migas & EBTKE',      route('bisnis.category', 'migas'),        'fi-rs-gas-pump',  'Minyak, gas & energi baru'],
+            ['Agroindustri',       route('bisnis.category', 'agroindustri'), 'fi-rs-seedling',  'Pertanian & perkebunan'],
+            ['Jasa & Perdagangan', route('bisnis.category', 'jasa'),         'fi-rs-handshake', 'Layanan & niaga'],
+        ]],
+        ['label' => 'Produk', 'url' => $produkLink, 'luar' => true],
+        ['label' => 'Media', 'key' => 'media', 'aktif' => request()->routeIs('berita.*', 'pengumuman.*', 'galeri', 'laporan', 'laporan.*', 'agenda'), 'items' => [
+            ['Berita',      route('berita.index'),     'fi-rs-newspaper', 'Kabar terbaru PT PEMA'],
+            ['Pengumuman',  route('pengumuman.index'), 'fi-rs-megaphone', 'Informasi resmi'],
+            ['Galeri PEMA', route('galeri'),           'fi-rs-picture',   'Dokumentasi kegiatan'],
+            ['Laporan',     route('laporan'),          'fi-rs-document',  'Laporan perusahaan'],
+            ['Agenda',      route('agenda'),           'fi-rs-calendar',  'Jadwal kegiatan'],
+        ]],
+        ['label' => 'Karir', 'url' => route('karir'), 'aktif' => request()->routeIs('karir', 'karir.*')],
+        ['label' => 'Kerjasama', 'key' => 'kerjasama', 'aktif' => request()->routeIs('kerjasama', 'vendor'), 'items' => [
+            ['Mitra',  route('kerjasama'), 'fi-rs-handshake', 'Mitra kerja sama PEMA'],
+            ['Vendor', route('vendor'),    'fi-rs-shop',      'Produk & registrasi vendor'],
+        ]],
+        ['label' => 'PPID', 'url' => $PPIDLink, 'luar' => true],
+    ];
+@endphp
+
+<nav x-data="{ mobileOpen: false, openDropdown: null, scrolled: false }"
+     x-init="scrolled = window.scrollY > 10"
+     @scroll.window="scrolled = window.scrollY > 10"
+     @keydown.escape.window="openDropdown = null; mobileOpen = false"
+     class="nv" :class="scrolled && 'is-scrolled'"
+     @click.outside="openDropdown = null">
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between h-20">
@@ -11,237 +50,149 @@
             </a>
 
             <!-- Desktop Navigation -->
-            <div class="hidden lg:flex items-center gap-1">
-                <!-- Beranda -->
-                <a href="{{ route('beranda') }}"
-                   class="px-3 py-2 text-sm font-medium text-gray-700 hover:text-pema-500 rounded-lg hover:bg-pema-50 transition-all duration-200 {{ request()->routeIs('beranda') ? 'text-pema-500 bg-pema-50' : '' }}">
-                   Beranda
-                </a>
-
-                <!-- Profil - Dropdown -->
-                <div class="relative"
-                     @mouseenter="openDropdown = 'profil'"
-                     @mouseleave="openDropdown = null">
-                    <button class="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-gray-700 hover:text-pema-500 rounded-lg hover:bg-pema-50 transition-all duration-200 {{ request()->routeIs('profil') ? 'text-pema-500 bg-pema-50' : '' }}">
-                        Profil
-                        <svg class="w-3.5 h-3.5 mt-0.5 transition-transform duration-200" :class="{'rotate-180': openDropdown === 'profil' }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                        </svg>
-                    </button>
-                    <div x-show="openDropdown === 'profil'"
-                         x-cloak
-                         @mouseenter="openDropdown = 'profil'"
-                         @mouseleave="openDropdown = null"
-                          class="absolute top-full left-0 w-52 bg-white rounded-xl shadow-xl shadow-black/5 border border-gray-100 py-2"
-                         x-transition:enter="transition ease-out duration-200"
-                         x-transition:enter-start="opacity-0 translate-y-2"
-                         x-transition:enter-end="opacity-100 translate-y-0">
-                        <a href="{{ route('profil') }}#visi-misi" class="block px-4 py-2.5 text-sm text-gray-700 hover:text-pema-500 hover:bg-pema-50 transition-colors" section id="visi-misi" class="scroll-mt-24">Visi dan Misi</a>
-                        <a href="{{ route('profil') }}#sambutan" class="block px-4 py-2.5 text-sm text-gray-700 hover:text-pema-500 hover:bg-pema-50 transition-colors">Sambutan Dirut</a>
-                        <a href="{{ route('profil') }}#sejarah" class="block px-4 py-2.5 text-sm text-gray-700 hover:text-pema-500 hover:bg-pema-50 transition-colors">Sejarah PT PEMA</a>
-                        <a href="{{ route('profil') }}#stakeholder" class="block px-4 py-2.5 text-sm text-gray-700 hover:text-pema-500 hover:bg-pema-50 transition-colors">Stakeholder</a>
-                        <a href="{{ route('profil') }}#direksi" class="block px-4 py-2.5 text-sm text-gray-700 hover:text-pema-500 hover:bg-pema-50 transition-colors">Direksi & Komisaris</a>
-                    </div>
-                </div>
-
-                <!-- Bisnis - Dropdown -->
-                <div class="relative"
-                     @mouseenter="openDropdown = 'bisnis'"
-                     @mouseleave="openDropdown = null">
-                    <button class="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-gray-700 hover:text-pema-500 rounded-lg hover:bg-pema-50 transition-all duration-200 {{ request()->routeIs('bisnis') ? 'text-pema-500 bg-pema-50' : '' }}">
-                        Bisnis
-                        <svg class="w-3.5 h-3.5 mt-0.5 transition-transform duration-200" :class="{ 'rotate-180': openDropdown === 'bisnis' }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                        </svg>
-                    </button>
-
-                    <div x-show="openDropdown === 'bisnis'"
-                         x-cloak
-                         @mouseenter="openDropdown = 'bisnis'"
-                         @mouseleave="openDropdown = null"
-                         class="absolute top-full left-0 w-48 bg-white rounded-xl shadow-xl shadow-black/5 border border-gray-100 py-2"
-                         x-transition:enter="transition ease-out duration-200"
-                         x-transition:enter-start="opacity-0 translate-y-2"
-                         x-transition:enter-end="opacity-100 translate-y-0">
-                        <a href="{{ route('bisnis.category', 'migas') }}" class="block px-4 py-2.5 text-sm text-gray-700 hover:text-pema-500 hover:bg-pema-50 transition-colors">Migas & EBTKE</a>
-                        <a href="{{ route('bisnis.category', 'agroindustri') }}" class="block px-4 py-2.5 text-sm text-gray-700 hover:text-pema-500 hover:bg-pema-50 transition-colors">Agroindustri</a>
-                        <a href="{{ route('bisnis.category', 'jasa') }}" class="block px-4 py-2.5 text-sm text-gray-700 hover:text-pema-500 hover:bg-pema-50 transition-colors">Jasa & Perdagangan</a>
-                    </div>
-                </div>
-
-                <!-- Produk -->
-                @php
-                    $produkLink = \App\Models\Setting::getValue('produk_link', 'https://ipro.pema.co.id');
-                @endphp
-                <a href="{{ $produkLink }}" target="_blank"
-                   class="px-3 py-2 text-sm font-medium text-gray-700 hover:text-pema-500 rounded-lg hover:bg-pema-50 transition-all duration-200">
-                    Produk
-                </a>
-
-                <!-- Media - Dropdown -->
-                <div class="relative"
-                     @mouseenter="openDropdown = 'media'"
-                     @mouseleave="openDropdown = null">
-                    <button class="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-gray-700 hover:text-pema-500 rounded-lg hover:bg-pema-50 transition-all duration-200">
-                        Media
-                        <svg class="w-3.5 h-3.5 mt-0.5 transition-transform duration-200" :class="{ 'rotate-180': openDropdown === 'media' }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                        </svg>
-                    </button>
-                    <div x-show="openDropdown === 'media'"
-                         x-cloak
-                         @mouseenter="openDropdown = 'media'"
-                         @mouseleave="openDropdown = null"
-                          class="absolute top-full left-0 w-48 bg-white rounded-xl shadow-xl shadow-black/5 border border-gray-100 py-2"
-                         x-transition:enter="transition ease-out duration-200"
-                         x-transition:enter-start="opacity-0 translate-y-2"
-                         x-transition:enter-end="opacity-100 translate-y-0">
-                        <a href="{{ route('berita.index') }}" class="block px-4 py-2.5 text-sm text-gray-700 hover:text-pema-500 hover:bg-pema-50 transition-colors">Berita</a>
-                        <a href="{{ route('pengumuman.index') }}" class="block px-4 py-2.5 text-sm text-gray-700 hover:text-pema-500 hover:bg-pema-50 transition-colors">Pengumuman</a>
-                        <a href="{{ route('galeri') }}" class="block px-4 py-2.5 text-sm text-gray-700 hover:text-pema-500 hover:bg-pema-50 transition-colors">Galeri PEMA</a>
-                        <a href="{{ route('laporan') }}" class="block px-4 py-2.5 text-sm text-gray-700 hover:text-pema-500 hover:bg-pema-50 transition-colors">Laporan</a>
-                        <a href="{{ route('agenda') }}" class="block px-4 py-2.5 text-sm text-gray-700 hover:text-pema-500 hover:bg-pema-50 transition-colors">Agenda</a>
-                    </div>
-                </div>
-
-                <!-- Karir -->
-                <a href="{{ route('karir') }}"
-                   class="px-3 py-2 text-sm font-medium text-gray-700 hover:text-pema-500 rounded-lg hover:bg-pema-50 transition-all duration-200">
-                   Karir
-                </a>
-
-                <!-- Kerjasama - Dropdown -->
-                <div class="relative"
-                     @mouseenter="openDropdown = 'kerjasama'"
-                     @mouseleave="openDropdown = null">
-                    <button class="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-gray-700 hover:text-pema-500 rounded-lg hover:bg-pema-50 transition-all duration-200">
-                        Kerjasama
-                        <svg class="w-3.5 h-3.5 mt-0.5 transition-transform duration-200" :class="{ 'rotate-180': openDropdown === 'kerjasama' }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                        </svg>
-                    </button>
-                    <div x-show="openDropdown === 'kerjasama'"
-                         x-cloak
-                         @mouseenter="openDropdown = 'kerjasama'"
-                         @mouseleave="openDropdown = null"
-                          class="absolute top-full left-0 w-44 bg-white rounded-xl shadow-xl shadow-black/5 border border-gray-100 py-2"
-                         x-transition:enter="transition ease-out duration-200"
-                         x-transition:enter-start="opacity-0 translate-y-2"
-                         x-transition:enter-end="opacity-100 translate-y-0">
-                        <a href="{{ route('kerjasama') }}" class="block px-4 py-2.5 text-sm text-gray-700 hover:text-pema-500 hover:bg-pema-50 transition-colors">Mitra</a>
-                        <a href="{{ route('vendor') }}" class="block px-4 py-2.5 text-sm text-gray-700 hover:text-pema-500 hover:bg-pema-50 transition-colors">Vendor</a>
+            <div class="hidden lg:flex items-center gap-3">
+                <div class="nv-bar">
+                    @foreach($menu as $m)
+                        @if(isset($m['items']))
+                            <div class="relative" @mouseenter="openDropdown = '{{ $m['key'] }}'" @mouseleave="openDropdown = null">
+                                <button type="button" class="nv-link {{ $m['aktif'] ? 'is-active' : '' }}"
+                                        :class="openDropdown === '{{ $m['key'] }}' && 'is-open'"
+                                        @click="openDropdown = openDropdown === '{{ $m['key'] }}' ? null : '{{ $m['key'] }}'"
+                                        :aria-expanded="openDropdown === '{{ $m['key'] }}'">
+                                    {{ $m['label'] }}
+                                    <i class="fi fi-rs-angle-small-down nv-caret"></i>
+                                </button>
+                                <div x-show="openDropdown === '{{ $m['key'] }}'" x-cloak class="nv-drop"
+                                     x-transition:enter="transition ease-out duration-200"
+                                     x-transition:enter-start="opacity-0 translate-y-2"
+                                     x-transition:enter-end="opacity-100 translate-y-0"
+                                     x-transition:leave="transition ease-in duration-150"
+                                     x-transition:leave-start="opacity-100 translate-y-0"
+                                     x-transition:leave-end="opacity-0 translate-y-1">
+                                    <div class="nv-drop__panel">
+                                        @foreach($m['items'] as [$label, $url, $icon, $desc])
+                                            <a href="{{ $url }}" class="nv-item">
+                                                <span class="nv-item__icon"><i class="fi {{ $icon }}"></i></span>
+                                                <span class="min-w-0">
+                                                    <span class="nv-item__label">{{ $label }}</span>
+                                                    <span class="nv-item__desc">{{ $desc }}</span>
+                                                </span>
+                                            </a>
+                                        @endforeach
+                                    </div>
+                                </div>
                             </div>
-                    </div>
+                        @else
+                            <a href="{{ $m['url'] }}" @if(! empty($m['luar'])) target="_blank" rel="noopener" @endif
+                               class="nv-link {{ ! empty($m['aktif']) ? 'is-active' : '' }}">
+                                {{ $m['label'] }}
+                                @if(! empty($m['luar']))<i class="fi fi-rs-arrow-up-right-from-square nv-ext"></i>@endif
+                            </a>
+                        @endif
+                    @endforeach
+                </div>
 
-                <!-- PPID -->
-                @php
-                    $PPIDLink = \App\Models\Setting::getValue('ppid_link', 'https://eppid.pema.co.id/');
-                @endphp
-                <a href="{{ $PPIDLink }}" target="_blank"
-                   class="px-3 py-2 text-sm font-medium text-gray-700 hover:text-pema-500 rounded-lg hover:bg-pema-50 transition-all duration-200">
-                    PPID
-                </a>
-
-                <!-- Kontak -->
-                <a href="{{ route('kontak') }}"
-                   class="px-3 py-2 text-sm font-medium text-gray-700 hover:text-pema-500 rounded-lg hover:bg-pema-50 transition-all duration-200">
-                   Kontak
+                <!-- Kontak sebagai tombol utama -->
+                <a href="{{ route('kontak') }}" class="nv-cta {{ request()->routeIs('kontak') ? 'is-active' : '' }}">
+                    <i class="fi fi-rs-envelope"></i> Kontak
                 </a>
             </div>
-            
+
             <!-- Mobile menu button -->
-            <button @click="mobileOpen = !mobileOpen"
-                    class="lg:hidden p-2 rounded-lg text-gray-600 hover:text-pema-500 hover:bg-pema-50 transition-all">
-                <svg x-show="!mobileOpen" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-                </svg>
-                <svg x-show="mobileOpen" x-cloak class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                </svg>
+            <button @click="mobileOpen = !mobileOpen" type="button" class="nv-burger lg:hidden" :class="mobileOpen && 'is-open'" aria-label="Menu">
+                <span></span><span></span><span></span>
             </button>
         </div>
     </div>
 
     <!-- Mobile Navigation -->
-    <div x-show="mobileOpen"
-         x-cloak
-         class="lg:hidden border-t border-gray-100 bg-white"
+    <div x-show="mobileOpen" x-cloak class="nv-mobile lg:hidden"
          x-transition:enter="transition ease-out duration-200"
-         x-transition:enter-start="opacity-0 -translate-y-4"
+         x-transition:enter-start="opacity-0 -translate-y-3"
          x-transition:enter-end="opacity-100 translate-y-0">
         <div class="max-w-7xl mx-auto px-4 py-4 space-y-1 max-h-[80vh] overflow-y-auto">
-            <a href="{{ route('beranda') }}" class="block px-4 py-3 text-sm font-medium text-gray-700 hover:text-pema-500 hover:bg-pema-50 rounded-lg transition-colors">Beranda</a>
-
-            <!-- Mobile: Profil -->
-            <div x-data="{ open: false }">
-                <button @click="open = !open" class="flex items-center justify-between w-full px-4 py-3 text-sm font-medium text-gray-700 hover:text-pema-500 hover:bg-pema-50 rounded-lg transition-colors">
-                    Profil
-                    <svg class="w-4 h-4" :class="{ 'rotate-180': open }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                    </svg>
-                </button>
-                <div x-show="open" x-cloak class="ml-4 space-y-1">
-                    <a href="{{ route('profil') }}#visi-misi" class="block px-4 py-2 text-sm text-gray-500 hover:text-pema-500 rounded-lg transition-colors">Visi dan Misi</a>
-                    <a href="{{ route('profil') }}#sambutan" class="block px-4 py-2 text-sm text-gray-500 hover:text-pema-500 rounded-lg transition-colors">Sambutan Dirut</a>
-                    <a href="{{ route('profil') }}#sejarah" class="block px-4 py-2 text-sm text-gray-500 hover:text-pema-500 rounded-lg transition-colors">Sejarah PT PEMA</a>
-                    <a href="{{ route('profil') }}#stakeholder" class="block px-4 py-2 text-sm text-gray-500 hover:text-pema-500 rounded-lg transition-colors">Stakeholder</a>
-                    <a href="{{ route('profil') }}#team" class="block px-4 py-2 text-sm text-gray-500 hover:text-pema-500 rounded-lg transition-colors">Direksi & Komisaris</a>
-                </div>
-            </div>
-
-            <!-- Mobile: Bisnis -->
-            <div x-data="{ open: false }">
-                <button @click="open = !open" class="flex items-center justify-between w-full px-4 py-3 text-sm font-medium text-gray-700 hover:text-pema-500 hover:bg-pema-50 rounded-lg transition-colors">
-                    Bisnis
-                    <svg class="w-4 h-4 transition-transform" :class="{ 'rotate-180': open }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                    </svg>
-                </button>
-                <div x-show="open" x-cloak class="ml-4 mt-1 space-y-1">
-                    <a href="{{ route('bisnis.category', 'migas') }}" class="block px-4 py-2.5 text-sm text-gray-600 hover:text-pema-500 hover:bg-pema-50 rounded-lg transition-colors">Migas & EBTKE</a>
-                    <a href="{{ route('bisnis.category', 'agroindustri') }}" class="block px-4 py-2.5 text-sm text-gray-600 hover:text-pema-500 hover:bg-pema-50 rounded-lg transition-colors">Agroindustri</a>
-                    <a href="{{ route('bisnis.category', 'jasa') }}" class="block px-4 py-2.5 text-sm text-gray-600 hover:text-pema-500 hover:bg-pema-50 rounded-lg transition-colors">Jasa & Perdagangan</a>
-                </div>
-            </div>
-
-            <a href="{{ $produkLink }}" target="_blank" class="block px-4 py-3 text-sm font-medium text-gray-700 hover:text-pema-500 hover:bg-pema-50 rounded-lg transition-colors">Produk</a>
-
-            <!-- Mobile: Media -->
-            <div x-data="{ open: false }">
-                <button @click="open = !open" class="flex items-center justify-between w-full px-4 py-3 text-sm font-medium text-gray-700 hover:text-pema-500 hover:bg-pema-50 rounded-lg transition-colors">
-                    Media
-                    <svg class="w-4 h-4" :class="{ 'rotate-180': open }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                    </svg>
-                </button>
-                <div x-show="open" x-cloak class="ml-4 space-y-1">
-                    <a href="{{ route('berita.index') }}" class="block px-4 py-2 text-sm text-gray-500 hover:text-pema-500 rounded-lg transition-colors">Berita</a>
-                    <a href="{{ route('pengumuman.index') }}" class="block px-4 py-2 text-sm text-gray-500 hover:text-pema-500 rounded-lg transition-colors">Pengumuman</a>
-                    <a href="{{ route('galeri') }}" class="block px-4 py-2 text-sm text-gray-500 hover:text-pema-500 rounded-lg transition-colors">Galeri PEMA</a>
-                    <a href="{{ route('laporan') }}" class="block px-4 py-2 text-sm text-gray-500 hover:text-pema-500 rounded-lg transition-colors">Laporan</a>
-                    <a href="{{ route('agenda') }}" class="block px-4 py-2 text-sm text-gray-500 hover:text-pema-500 rounded-lg transition-colors">Agenda</a>
-                </div>
-            </div>
-
-            <a href="{{ route('karir') }}" class="block px-4 py-3 text-sm font-medium text-gray-700 hover:text-pema-500 hover:bg-pema-50 rounded-lg transition-colors">Karir</a>
-
-            <!-- Mobile: Kerjasama -->
-            <div x-data="{ open: false }">
-                <button @click="open = !open" class="flex items-center justify-between w-full px-4 py-3 text-sm font-medium text-gray-700 hover:text-pema-500 hover:bg-pema-50 rounded-lg transition-colors">
-                    Kerjasama
-                    <svg class="w-4 h-4" :class="{ 'rotate-180': open }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                    </svg>
-                </button>
-                <div x-show="open" x-cloak class="ml-4 space-y-1">
-                    <a href="{{ route('kerjasama') }}" class="block px-4 py-2 text-sm text-gray-500 hover:text-pema-500 rounded-lg transition-colors">Mitra</a>
-                    <a href="{{ route('vendor') }}" class="block px-4 py-2 text-sm text-gray-500 hover:text-pema-500 rounded-lg transition-colors">Vendor</a>
-                </div>
-            </div>
-
-            <a href="{{ $PPIDLink }}" target="_blank" class="block px-4 py-3 text-sm font-medium text-gray-700 hover:text-pema-500 hover:bg-pema-50 rounded-lg transition-colors">PPID</a>
-
-            <a href="{{ route('kontak') }}" class="block px-4 py-3 text-sm font-medium text-gray-700 hover:text-pema-500 hover:bg-pema-50 rounded-lg transition-colors">Kontak</a>
+            @foreach($menu as $m)
+                @if(isset($m['items']))
+                    <div x-data="{ open: {{ $m['aktif'] ? 'true' : 'false' }} }">
+                        <button type="button" @click="open = !open" class="nv-m-link {{ $m['aktif'] ? 'is-active' : '' }}">
+                            {{ $m['label'] }}
+                            <i class="fi fi-rs-angle-small-down nv-caret" :class="open && 'rotate-180'"></i>
+                        </button>
+                        <div x-show="open" x-cloak x-transition.opacity class="nv-m-sub">
+                            @foreach($m['items'] as [$label, $url, $icon])
+                                <a href="{{ $url }}" @click="mobileOpen = false" class="nv-m-item"><i class="fi {{ $icon }}"></i> {{ $label }}</a>
+                            @endforeach
+                        </div>
+                    </div>
+                @else
+                    <a href="{{ $m['url'] }}" @if(! empty($m['luar'])) target="_blank" rel="noopener" @endif class="nv-m-link {{ ! empty($m['aktif']) ? 'is-active' : '' }}">
+                        {{ $m['label'] }}
+                        @if(! empty($m['luar']))<i class="fi fi-rs-arrow-up-right-from-square nv-ext"></i>@endif
+                    </a>
+                @endif
+            @endforeach
+            <a href="{{ route('kontak') }}" class="nv-cta nv-cta--block"><i class="fi fi-rs-envelope"></i> Kontak Kami</a>
         </div>
     </div>
 </nav>
+
+<style>
+    /* ---------- Navbar ---------- */
+    .nv { position: fixed; top: 0; left: 0; right: 0; z-index: 50; background: rgba(255,255,255,.97); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); border-bottom: 1px solid rgba(226,232,240,.7); transition: background-color .3s, box-shadow .3s, border-color .3s; }
+    .nv.is-scrolled { background: rgba(255,255,255,.98); border-color: transparent; box-shadow: 0 10px 30px -18px rgba(4,44,87,.35); }
+
+    /* Kelompok menu dalam satu "pil" */
+    .nv-bar { display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 14px; background: #f4f7fb; border: 1px solid #e8eef6; }
+    .nv-link { position: relative; display: inline-flex; align-items: center; gap: .3rem; height: 38px; padding: 0 .8rem; border-radius: 10px; font-size: .86rem; font-weight: 600; color: #475569; white-space: nowrap; transition: color .2s, background-color .2s, box-shadow .2s; }
+    .nv-link:hover, .nv-link.is-open { color: #0A6AC9; background: #fff; box-shadow: 0 1px 3px rgba(16,24,40,.08); }
+    .nv-link.is-active { color: #0A6AC9; background: #fff; box-shadow: 0 1px 3px rgba(16,24,40,.1); }
+    .nv-link.is-active::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 16px; height: 3px; margin-left: -8px; border-radius: 9999px; background: linear-gradient(90deg, #d4a73a, #e8bf4a); }
+    .nv-caret { display: flex; font-size: 13px; transition: transform .25s cubic-bezier(.25,1,.5,1); }
+    .nv-link.is-open .nv-caret { transform: rotate(180deg); }
+    .nv-ext { display: flex; font-size: 9px; opacity: .55; }
+
+    /* Dropdown */
+    .nv-drop { position: absolute; top: 100%; left: 50%; margin-left: -140px; width: 280px; padding-top: 12px; }
+    .nv-drop__panel { position: relative; padding: .45rem; background: #fff; border: 1px solid #eef0f3; border-radius: 1rem; box-shadow: 0 24px 48px -20px rgba(4,44,87,.3), 0 2px 6px rgba(16,24,40,.04); }
+    .nv-drop__panel::before { content: ''; position: absolute; top: -6px; left: 50%; width: 12px; height: 12px; margin-left: -6px; background: #fff; border-left: 1px solid #eef0f3; border-top: 1px solid #eef0f3; transform: rotate(45deg); }
+    .nv-item { position: relative; display: flex; align-items: center; gap: .75rem; padding: .6rem .65rem; border-radius: .75rem; transition: background-color .2s; }
+    .nv-item:hover { background: #f4f8fd; }
+    .nv-item__icon { width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #eef4fc; color: #0A6AC9; font-size: 15px; transition: background-color .2s, color .2s; }
+    .nv-item__icon i { display: flex; }
+    .nv-item:hover .nv-item__icon { background: #0A6AC9; color: #fff; }
+    .nv-item__label { display: block; font-size: .86rem; font-weight: 600; color: #0f172a; }
+    .nv-item:hover .nv-item__label { color: #0A6AC9; }
+    .nv-item__desc { display: block; font-size: .72rem; color: #94a3b8; margin-top: .05rem; }
+
+    /* Tombol Kontak */
+    .nv-cta { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; height: 46px; padding: 0 1.15rem; border-radius: 14px; background: linear-gradient(135deg, #0A6AC9, #0857a6); color: #fff; font-size: .86rem; font-weight: 700; box-shadow: 0 10px 22px -12px rgba(10,106,201,.8); transition: box-shadow .2s, filter .2s; }
+    .nv-cta i { display: flex; font-size: 14px; }
+    .nv-cta:hover, .nv-cta.is-active { filter: brightness(1.08); box-shadow: 0 14px 28px -12px rgba(10,106,201,.9); }
+    .nv-cta--block { display: flex; width: 100%; margin-top: .75rem; }
+
+    /* Tombol menu HP (hamburger -> silang) */
+    .nv-burger { position: relative; width: 44px; height: 44px; border-radius: 12px; background: #f4f7fb; border: 1px solid #e8eef6; }
+    .nv-burger span { position: absolute; left: 12px; right: 12px; height: 2px; border-radius: 2px; background: #0f172a; transition: transform .3s cubic-bezier(.25,1,.5,1), opacity .2s, top .3s; }
+    .nv-burger span:nth-child(1) { top: 15px; }
+    .nv-burger span:nth-child(2) { top: 21px; }
+    .nv-burger span:nth-child(3) { top: 27px; }
+    .nv-burger.is-open span:nth-child(1) { top: 21px; transform: rotate(45deg); }
+    .nv-burger.is-open span:nth-child(2) { opacity: 0; }
+    .nv-burger.is-open span:nth-child(3) { top: 21px; transform: rotate(-45deg); }
+
+    /* Menu HP */
+    .nv-mobile { background: #fff; border-top: 1px solid #f1f5f9; box-shadow: 0 20px 30px -20px rgba(4,44,87,.3); }
+    .nv-m-link { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: .8rem 1rem; border-radius: 12px; font-size: .9rem; font-weight: 600; color: #334155; transition: background-color .2s, color .2s; }
+    .nv-m-link:hover, .nv-m-link.is-active { background: #f4f8fd; color: #0A6AC9; }
+    .nv-m-link .nv-caret { font-size: 15px; }
+    .nv-m-sub { margin: .15rem 0 .35rem 1rem; padding-left: .75rem; border-left: 2px solid #eef4fc; }
+    .nv-m-item { display: flex; align-items: center; gap: .6rem; padding: .6rem .75rem; border-radius: 10px; font-size: .86rem; color: #64748b; transition: background-color .2s, color .2s; }
+    .nv-m-item i { display: flex; font-size: 14px; color: #0A6AC9; }
+    .nv-m-item:hover { background: #f4f8fd; color: #0A6AC9; }
+
+    /* Layar laptop kecil: menu dirapatkan agar muat */
+    @media (min-width: 1024px) and (max-width: 1180px) {
+        .nv-link { padding: 0 .55rem; font-size: .82rem; }
+        .nv-cta { padding: 0 .9rem; }
+    }
+</style>

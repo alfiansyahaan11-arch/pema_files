@@ -19,16 +19,6 @@
         @endforeach
 
         @if($banners->count() > 1)
-            <div class="absolute inset-0 flex items-center justify-between pointer-events-none z-10 px-3">
-                <button @click="clearInterval(timer); current = (current - 1 + total) % total; timer = setInterval(() => { current = (current + 1) % total }, 4000)"
-                        class="pointer-events-auto w-8 h-8 rounded-full bg-white/90 hover:bg-white flex items-center justify-center shadow-md backdrop-blur-sm transition-all">
-                    <svg class="w-4 h-4 text-gray-800" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-                </button>
-                <button @click="clearInterval(timer); current = (current + 1) % total; timer = setInterval(() => { current = (current + 1) % total }, 4000)"
-                        class="pointer-events-auto w-8 h-8 rounded-full bg-white/90 hover:bg-white flex items-center justify-center shadow-md backdrop-blur-sm transition-all">
-                    <svg class="w-4 h-4 text-gray-800" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                </button>
-            </div>
 
             <div class="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
                 @foreach($banners as $i => $banner)

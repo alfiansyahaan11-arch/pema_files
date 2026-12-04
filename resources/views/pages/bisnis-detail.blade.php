@@ -1,93 +1,40 @@
 @extends('layouts.app')
 
-@php
-    $colorMap = [
-        'pema' => ['bg' => 'bg-blue-50', 'text' => 'text-blue-600', 'badge' => 'bg-blue-500', 'hover' => 'hover:border-blue-200'],
-        'green' => ['bg' => 'bg-green-50', 'text' => 'text-green-600', 'badge' => 'bg-green-500', 'hover' => 'hover:border-green-200'],
-        'amber' => ['bg' => 'bg-amber-50', 'text' => 'text-amber-600', 'badge' => 'bg-amber-500', 'hover' => 'hover:border-amber-200'],
-    ];
-    $c = $colorMap[$cat['color']];
-@endphp
-
 @section('title', $business->title . ' - PT PEMA')
 @section('meta_description', Str::limit(strip_tags($business->description), 160))
 
-@push('styles')
-<style>
-.article-content h2,
-.article-content h3,
-.article-content h4 {
-    @apply font-heading font-bold text-gray-900 mt-8 mb-4;
-}
-.article-content h2 { @apply text-2xl; }
-.article-content h3 { @apply text-xl; }
-.article-content h4 { @apply text-lg; }
-
-.article-content p {
-    @apply text-gray-600 leading-relaxed mb-4;
-}
-
-.article-content ul,
-.article-content ol {
-    @apply text-gray-600 leading-relaxed mb-4 pl-6;
-}
-.article-content ul { @apply list-disc; }
-.article-content ol { @apply list-decimal; }
-
-.article-content li { @apply mb-2; }
-
-.article-content blockquote {
-    @apply border-l-4 border-gold-500 pl-4 italic text-gray-500 my-6;
-}
-
-.article-content a {
-    @apply text-pema-500 hover:text-pema-600 underline;
-}
-
-.article-content img {
-    @apply rounded-xl my-6 w-full;
-}
-</style>
-@endpush
-
 @section('content')
+@include('partials.bisnis-style')
+@include('partials.word-content-style')
+@php
+    $bsWarna = ['pema' => ['#0A6AC9', '#eef4fc'], 'green' => ['#16a34a', '#ecfdf5'], 'amber' => ['#c99a3e', '#fdf6e7']];
+    [$warna, $lembut] = $bsWarna[$cat['color']];
+    $images = $business->images
+        ? array_values(array_filter(array_map('trim', explode(',', $business->images))))
+        : ($business->image ? [$business->image] : []);
+    $urlIni = url()->current();
+@endphp
+
+<div style="--c: {{ $warna }}; --cs: {{ $lembut }}">
 <!-- Page Header -->
-<section class="relative pt-20 pb-12 lg:pb-16 bg-pema-800 overflow-hidden">
-    <div class="absolute inset-0 opacity-20">
-        <div class="absolute top-0 left-0 w-80 h-80 bg-gold-500/30 rounded-full blur-3xl"></div>
-        <div class="absolute bottom-0 right-0 w-96 h-96 bg-pema-400/20 rounded-full blur-3xl"></div>
-    </div>
-    <div class="absolute inset-0 opacity-[0.03]"
-         style="background-image: linear-gradient(rgba(255,255,255,.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.1) 1px, transparent 1px); background-size: 60px 60px;">
-    </div>
-
-    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12">
-        <!-- Breadcrumb / Back -->
-        <div class="animate-fade-in-up mb-6">
-            <a href="{{ route('bisnis.category', $category) }}"
-               class="inline-flex items-center gap-2 text-gray-300 hover:text-gold-400 text-sm transition-colors group">
-                <svg class="w-4 h-4 group-hover:-translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16l-4-4m0 0l4-4m-4 4h18"/>
-                </svg>
-                Kembali ke {{ $cat['label'] }}
-            </a>
-        </div>
-
+<section class="bs-hero">
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <nav class="bs-crumb animate-fade-in-up" aria-label="Breadcrumb">
+            <a href="{{ route('beranda') }}"><i class="fi fi-rs-home"></i> Beranda</a>
+            <i class="fi fi-rs-angle-small-right"></i>
+            <a href="{{ route('bisnis') }}">Bisnis</a>
+            <i class="fi fi-rs-angle-small-right"></i>
+            <a href="{{ route('bisnis.category', $category) }}">{{ $cat['label'] }}</a>
+            <i class="fi fi-rs-angle-small-right"></i>
+            <span class="bs-crumb__now">{{ Str::limit($business->title, 50) }}</span>
+        </nav>
         <div class="max-w-4xl">
-            <div class="animate-fade-in-up delay-100">
-                <span class="inline-flex items-center gap-2 px-3 py-1.5 bg-white/10 backdrop-blur-sm rounded-full text-gold-400 text-sm font-medium">
-                    {{ $cat['label'] }}
-                </span>
-            </div>
-            <h1 class="animate-fade-in-up delay-200 text-3xl sm:text-4xl lg:text-4xl font-heading font-bold text-white mt-4 leading-tight">
-                {{ $business->title }}
-            </h1>
+            <span class="bs-chip animate-fade-in-up"><i class="{{ $cat['icon'] }}"></i> {{ $cat['label'] }}</span>
+            <h1 class="font-heading bs-title animate-fade-in-up delay-100" style="font-size: clamp(1.6rem, 3.4vw, 2.5rem)">{{ $business->title }}</h1>
             @if(!empty($business->tags))
-                <div class="animate-fade-in-up delay-300 flex flex-wrap items-center gap-2 mt-6">
+                <div class="bs-tags animate-fade-in-up delay-200">
                     @foreach($business->tags as $tag)
-                        <span class="px-3 py-1 bg-white/10 backdrop-blur-sm rounded-full text-gray-300 text-xs font-medium">
-                            {{ $tag }}
-                        </span>
+                        <span class="bs-tag">{{ $tag }}</span>
                     @endforeach
                 </div>
             @endif
@@ -95,179 +42,196 @@
     </div>
 </section>
 
-<!-- Article Content -->
-<section class="py-12 lg:py-16 bg-white">
+<section class="bs-wrap">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="grid lg:grid-cols-3 gap-12">
-            <!-- Main Content -->
-            <div class="lg:col-span-2">
-                @if($business->images)
-                    @php $images = explode(',', $business->images); @endphp
-                    @if(count($images) > 1)
-                        <!-- Multiple Images Slider -->
-                        <div class="animate-fade-in-up mb-8" x-data="{ current: 0, total: {{ count($images) }} }">
-                            <div class="relative rounded-2xl overflow-hidden aspect-[16/9] bg-gray-100">
+        <div class="bsd-layout">
+            <!-- Konten utama -->
+            <div class="min-w-0">
+                <div class="bsd-paper">
+                    {{-- Foto --}}
+                    @if(count($images) === 1)
+                        <figure class="bsd-photo animate-fade-in-up">
+                            <img src="{{ asset('storage/' . $images[0]) }}" alt="{{ $business->title }}">
+                        </figure>
+                    @elseif(count($images) > 1)
+                        <div class="animate-fade-in-up" x-data="{ current: 0, total: {{ count($images) }} }">
+                            <div class="bsd-stage">
                                 @foreach($images as $idx => $img)
-                                    <img src="{{ asset('storage/' . trim($img)) }}"
-                                         alt="{{ $business->title }}"
-                                         class="absolute inset-0 w-full h-full object-contain bg-gray-50 transition-opacity duration-500"
-                                         :class="current === {{ $idx }} ? 'opacity-100' : 'opacity-0'">
+                                    <img src="{{ asset('storage/' . $img) }}" alt="{{ $business->title }} - Foto {{ $idx + 1 }}"
+                                         class="bsd-stage__img" :class="current === {{ $idx }} && 'is-active'">
                                 @endforeach
-
-                                @if(count($images) > 1)
-                                    <button @click="current = current > 0 ? current - 1 : total - 1"
-                                            class="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/90 hover:bg-white rounded-full flex items-center justify-center shadow-lg transition-all">
-                                        <svg class="w-5 h-5 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                                        </svg>
+                                <button type="button" @click="current = (current - 1 + total) % total" class="bsd-nav bsd-nav--prev" aria-label="Foto sebelumnya"><i class="fi fi-rs-angle-left"></i></button>
+                                <button type="button" @click="current = (current + 1) % total" class="bsd-nav bsd-nav--next" aria-label="Foto selanjutnya"><i class="fi fi-rs-angle-right"></i></button>
+                                <span class="bsd-count"><span x-text="current + 1"></span> / {{ count($images) }}</span>
+                            </div>
+                            <div class="bsd-thumbs">
+                                @foreach($images as $idx => $img)
+                                    <button type="button" @click="current = {{ $idx }}" class="bsd-thumb" :class="current === {{ $idx }} && 'is-active'" aria-label="Foto {{ $idx + 1 }}">
+                                        <img src="{{ asset('storage/' . $img) }}" alt="" loading="lazy">
                                     </button>
-                                    <button @click="current = current < total - 1 ? current + 1 : 0"
-                                            class="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/90 hover:bg-white rounded-full flex items-center justify-center shadow-lg transition-all">
-                                        <svg class="w-5 h-5 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                                        </svg>
-                                    </button>
-
-                                    <!-- Dots -->
-                                    <div class="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2">
-                                        @foreach($images as $idx => $img)
-                                            <button @click="current = {{ $idx }}"
-                                                    class="w-2 h-2 rounded-full transition-all"
-                                                    :class="current === {{ $idx }} ? 'bg-white w-4' : 'bg-white/50'">
-                                            </button>
-                                        @endforeach
-                                    </div>
-                                @endif
+                                @endforeach
                             </div>
                         </div>
-                    @else
-                        <!-- Single Image -->
-                        <div class="animate-fade-in-up mb-8">
-                            <img src="{{ asset('storage/' . trim($images[0])) }}"
-                                 alt="{{ $business->title }}"
-                                 class="w-full aspect-[16/9] object-contain rounded-2xl bg-gray-50">
-                        </div>
                     @endif
-                @elseif($business->image)
-                    <div class="animate-fade-in-up mb-8">
-                        <img src="{{ asset('storage/' . $business->image) }}"
-                             alt="{{ $business->title }}"
-                             class="w-full aspect-[16/9] object-contain rounded-2xl bg-gray-50">
-                    </div>
-                @endif
 
-                @if($business->subtitle)
-                    <h2 class="animate-fade-in-up delay-100 font-heading font-bold text-2xl text-gray-900 mb-6">
-                        {{ $business->subtitle }}
-                    </h2>
-                @endif
+                    <div class="bsd-body">
+                        @if($business->subtitle)
+                            <div class="bsd-lead animate-fade-in-up">
+                                <span class="bsd-lead__icon"><i class="fi fi-rs-info"></i></span>
+                                <p>{{ $business->subtitle }}</p>
+                            </div>
+                        @endif
 
-                <article class="animate-fade-in-up delay-100 article-content text-gray-600 leading-relaxed">
-                    {!! html_entity_decode($business->description) !!}
-                </article>
+                        <article class="bsd-article word-content animate-fade-in-up delay-100">
+                            {!! html_entity_decode($business->description) !!}
+                        </article>
 
-                <!-- Share Buttons -->
-                <div class="animate-fade-in-up delay-200 mt-12 pt-8 border-t border-gray-100">
-                    <div class="flex flex-wrap items-center gap-4">
-                        <span class="text-sm font-medium text-gray-700">Bagikan:</span>
-                        <div class="flex items-center gap-3">
-                            <a href="https://www.facebook.com/sharer/sharer.php?u={{ urlencode(url()->current()) }}"
-                               target="_blank"
-                               rel="noopener noreferrer"
-                               class="w-10 h-10 bg-blue-50 hover:bg-blue-100 rounded-xl flex items-center justify-center text-blue-600 hover:text-blue-700 transition-colors"
-                               aria-label="Bagikan ke Facebook">
-                                <i class="fi fi-brands-facebook text-lg"></i>
-                            </a>
-                            <a href="https://twitter.com/intent/tweet?text={{ urlencode($business->title) }}&url={{ urlencode(url()->current()) }}"
-                               target="_blank"
-                               rel="noopener noreferrer"
-                               class="w-10 h-10 bg-sky-50 hover:bg-sky-100 rounded-xl flex items-center justify-center text-sky-600 hover:text-sky-700 transition-colors"
-                               aria-label="Bagikan ke Twitter">
-                                <i class="fi fi-brands-twitter text-lg"></i>
-                            </a>
-                            <a href="https://wa.me/?text={{ urlencode($business->title . ' - ' . url()->current()) }}"
-                               target="_blank"
-                               rel="noopener noreferrer"
-                               class="w-10 h-10 bg-green-50 hover:bg-green-100 rounded-xl flex items-center justify-center text-green-600 hover:text-green-700 transition-colors"
-                               aria-label="Bagikan ke WhatsApp">
-                                <i class="fi fi-brands-whatsapp text-lg"></i>
-                            </a>
-                            <button onclick="navigator.clipboard.writeText(window.location.href).then(() => { this.querySelector('span').textContent = 'Tersalin!'; setTimeout(() => { this.querySelector('span').textContent = 'Salin Link'; }, 2000); })"
-                                    class="inline-flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl text-sm text-gray-600 hover:text-gray-700 transition-colors">
-                                <i class="fi fi-rs-link"></i>
-                                <span>Salin Link</span>
-                            </button>
+                        {{-- Bagikan --}}
+                        <div class="bsd-share" x-data="{ copied: false }">
+                            <div>
+                                <p class="bsd-share__title">Bagikan informasi ini</p>
+                                <p class="bsd-share__sub">{{ $cat['label'] }} · PT Pembangunan Aceh</p>
+                            </div>
+                            <div class="bsd-share__btns">
+                                <a href="https://wa.me/?text={{ urlencode($business->title . ' - ' . $urlIni) }}" target="_blank" rel="noopener noreferrer" class="bsd-sh" style="--h:#22c55e" aria-label="Bagikan ke WhatsApp"><i class="fi fi-brands-whatsapp"></i></a>
+                                <a href="https://www.facebook.com/sharer/sharer.php?u={{ urlencode($urlIni) }}" target="_blank" rel="noopener noreferrer" class="bsd-sh" style="--h:#1877f2" aria-label="Bagikan ke Facebook"><i class="fi fi-brands-facebook"></i></a>
+                                <a href="https://twitter.com/intent/tweet?text={{ urlencode($business->title) }}&url={{ urlencode($urlIni) }}" target="_blank" rel="noopener noreferrer" class="bsd-sh" style="--h:#0f172a" aria-label="Bagikan ke X / Twitter"><i class="fi fi-brands-twitter-alt"></i></a>
+                                <button type="button" class="bsd-sh" :class="copied && 'is-copied'" style="--h: var(--c)"
+                                        @click="navigator.clipboard.writeText(window.location.href).then(() => { copied = true; setTimeout(() => copied = false, 2000) })">
+                                    <i class="fi" :class="copied ? 'fi-rs-check' : 'fi-rs-link'"></i>
+                                    <span x-text="copied ? 'Tersalin!' : 'Salin Link'">Salin Link</span>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
+
+                <a href="{{ route('bisnis.category', $category) }}" class="bsd-back"><i class="fi fi-rs-arrow-left"></i> Kembali ke {{ $cat['label'] }}</a>
             </div>
 
             <!-- Sidebar -->
-            <aside class="lg:col-span-1">
-                <!-- Banner Carousel -->
-                <div class="animate-fade-in-up delay-150 mb-8">
+            <aside class="bsd-side">
+                <div class="animate-fade-in-up delay-150">
                     <x-banner-carousel />
                 </div>
 
-                <!-- Related Items -->
-                <div class="animate-fade-in-up delay-200 sticky top-28">
-                    <div class="bg-gray-300 rounded-2xl p-6 border border-gray-100">
-                        <h3 class="font-heading font-bold text-lg text-gray-900 mb-6 flex items-center gap-2">
-                            <i class="{{ $cat['icon'] }} {{ $c['text'] }}"></i>
-                            {{ $cat['label'] }} Lainnya
-                        </h3>
-
-                        @if($relatedItems->count() > 0)
-                            <div class="space-y-5">
-                                @foreach($relatedItems as $related)
-                                    <a href="{{ route('bisnis.detail', ['category' => $category, 'business' => $related]) }}"
-                                       class="group flex gap-4 p-3 -mx-3 rounded-xl hover:bg-white transition-colors">
-                                        <!-- Thumbnail -->
-                                        <div class="w-20 h-20 rounded-xl overflow-hidden bg-gray-200 flex-shrink-0">
-                                             @if($related->images)
-                                                @php $firstImg = trim(explode(',', $related->images)[0]); @endphp
-                                                <img src="{{ asset('storage/' . $firstImg) }}"
-                                                     alt="{{ $related->title }}"
-                                                     class="w-full h-full object-cover">
-                                            @elseif($related->image)
-                                                <img src="{{ asset('storage/' . $related->image) }}"
-                                                     alt="{{ $related->title }}"
-                                                     class="w-full h-full object-cover">
-                                            @else
-                                                <div class="w-full h-full {{ $c['bg'] }} flex items-center justify-center">
-                                                    <i class="{{ $cat['icon'] }} {{ $c['text'] }} text-xl"></i>
-                                                </div>
-                                            @endif
-                                        </div>
-                                         <!-- Info -->
-                                        <div class="flex-1 min-w-0">
-                                            <h4 class="font-heading font-medium text-sm text-gray-900 line-clamp-2 group-hover:text-pema-500 transition-colors">
-                                                {{ $related->title }}
-                                            </h4>
-                                            @if($related->subtitle)
-                                                <p class="text-xs text-gray-400 mt-1 line-clamp-1">{{ $related->subtitle }}</p>
-                                            @endif
-                                        </div>
-                                    </a>
-                                @endforeach
-                            </div>
-                        @else
-                            <p class="text-gray-400 text-sm text-center py-6">Belum ada {{ strtolower($cat['label']) }} lainnya.</p>
-                        @endif
-
-                        <div class="mt-6 pt-5 border-t border-gray-200">
-                            <a href="{{ route('bisnis.category', $category) }}"
-                               class="inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 bg-pema-500 hover:bg-pema-600 text-white text-sm font-medium rounded-xl transition-colors">
-                                Lihat Semua {{ $cat['label'] }}
-                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
-                                </svg>
-                            </a>
-                        </div>
+                <div class="bsd-related animate-fade-in-up delay-200">
+                    <div class="bsd-related__head">
+                        <span class="bsd-related__icon"><i class="{{ $cat['icon'] }}"></i></span>
+                        <h3 class="font-heading">{{ $cat['label'] }} Lainnya</h3>
                     </div>
+
+                    @if($relatedItems->count() > 0)
+                        @foreach($relatedItems as $related)
+                            @php $thumb = $related->images ? trim(explode(',', $related->images)[0]) : $related->image; @endphp
+                            <a href="{{ route('bisnis.detail', ['category' => $category, 'business' => $related]) }}" class="bsd-rel">
+                                <span class="bsd-rel__thumb">
+                                    @if($thumb)
+                                        <img src="{{ asset('storage/' . $thumb) }}" alt="{{ $related->title }}" loading="lazy">
+                                    @else
+                                        <i class="{{ $cat['icon'] }}"></i>
+                                    @endif
+                                </span>
+                                <span class="min-w-0">
+                                    <span class="bsd-rel__title">{{ $related->title }}</span>
+                                    @if($related->subtitle)<span class="bsd-rel__sub">{{ Str::limit(strip_tags($related->subtitle), 60) }}</span>@endif
+                                </span>
+                            </a>
+                        @endforeach
+                    @else
+                        <p class="bsd-related__empty">Belum ada {{ strtolower($cat['label']) }} lainnya.</p>
+                    @endif
+
+                    <a href="{{ route('bisnis.category', $category) }}" class="bsd-related__all">Lihat Semua {{ $cat['label'] }} <i class="fi fi-rs-arrow-right"></i></a>
                 </div>
             </aside>
         </div>
     </div>
 </section>
+</div>
+
+@push('styles')
+<style>
+    .bsd-layout { display: grid; gap: 2rem; }
+    @media (min-width: 1024px) { .bsd-layout { grid-template-columns: minmax(0, 1fr) 340px; gap: 2.5rem; align-items: start; } }
+    .bsd-paper { background: #fff; border: 1px solid #eef0f3; border-radius: 1.5rem; padding: 1rem; box-shadow: 0 1px 2px rgba(16,24,40,.04); }
+    @media (min-width: 768px) { .bsd-paper { padding: 1.25rem; } }
+
+    /* Foto: satu foto mengikuti ukuran asli, banyak foto pakai slider */
+    .bsd-photo { margin: 0; border-radius: 1.1rem; overflow: hidden; background: #f1f5f9; }
+    .bsd-photo img { display: block; width: 100%; height: auto; max-height: 75vh; object-fit: contain; margin: 0 auto; }
+    .bsd-stage { position: relative; aspect-ratio: 16 / 10; border-radius: 1.1rem; overflow: hidden; background: #f1f5f9; }
+    .bsd-stage__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .6s ease; }
+    .bsd-stage__img.is-active { opacity: 1; }
+    .bsd-nav { position: absolute; z-index: 2; top: 50%; transform: translateY(-50%); width: 42px; height: 42px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.92); color: #0f172a; box-shadow: 0 10px 24px -12px rgba(15,23,42,.5); transition: background-color .2s, color .2s; }
+    .bsd-nav:hover { background: var(--c); color: #fff; }
+    .bsd-nav i { display: flex; }
+    .bsd-nav--prev { left: .85rem; }
+    .bsd-nav--next { right: .85rem; }
+    .bsd-count { position: absolute; z-index: 2; top: .85rem; right: .85rem; padding: .25rem .65rem; border-radius: 9999px; background: rgba(15,23,42,.6); color: #fff; font-size: .72rem; font-weight: 600; }
+    .bsd-thumbs { display: flex; gap: .5rem; margin-top: .65rem; overflow-x: auto; padding-bottom: .25rem; }
+    .bsd-thumb { flex-shrink: 0; width: 76px; height: 56px; border-radius: 10px; overflow: hidden; background: #f1f5f9; border: 2px solid transparent; opacity: .6; transition: opacity .2s, border-color .2s; }
+    .bsd-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .bsd-thumb:hover { opacity: 1; }
+    .bsd-thumb.is-active { opacity: 1; border-color: var(--c); }
+
+    .bsd-body { max-width: 46rem; margin: 0 auto; padding: 1.75rem .5rem .5rem; }
+    @media (min-width: 768px) { .bsd-body { padding: 2.25rem 1.5rem .75rem; } }
+    .bsd-lead { display: flex; gap: .85rem; padding: 1.1rem 1.25rem; margin-bottom: 1.75rem; border-radius: 1rem; background: var(--cs); border-left: 4px solid var(--c); }
+    .bsd-lead__icon { width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #fff; color: var(--c); }
+    .bsd-lead__icon i { display: flex; }
+    .bsd-lead p { font-size: .98rem; line-height: 1.75; color: #334155; font-weight: 500; }
+
+    /* Tipografi isi */
+    .bsd-article { font-size: 1.04rem; line-height: 1.9; color: #334155; }
+    .bsd-article.word-content > * + * { margin-top: 1.1em; }
+    .bsd-article h1, .bsd-article h2, .bsd-article h3, .bsd-article h4 { color: #0f172a; line-height: 1.35; margin-top: 1.8em; }
+    .bsd-article h2 { font-size: 1.45rem; }
+    .bsd-article h3 { font-size: 1.2rem; }
+    .bsd-article a { color: var(--c); text-decoration: underline; text-underline-offset: 3px; }
+    .bsd-article strong, .bsd-article b { color: #0f172a; }
+    .bsd-article blockquote { margin: 1.8em 0; padding: 1.1rem 1.35rem; border-left: 4px solid var(--c); border-radius: 0 1rem 1rem 0; background: var(--cs); color: #475569; font-style: italic; }
+    .bsd-article img { border-radius: 1rem; margin: 1.5em auto; }
+    .bsd-article ul li::marker, .bsd-article ol li::marker { color: var(--c); font-weight: 700; }
+    .bsd-article div > br + br:last-child { display: none; }
+
+    /* Bagikan */
+    .bsd-share { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 2rem; padding: 1.1rem 1.25rem; border-radius: 1.1rem; background: linear-gradient(135deg, #f8fafc, var(--cs)); border: 1px solid #e5edf7; }
+    .bsd-share__title { font-size: .95rem; font-weight: 700; color: #0f172a; }
+    .bsd-share__sub { font-size: .78rem; color: #64748b; margin-top: .1rem; }
+    .bsd-share__btns { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+    .bsd-sh { height: 40px; min-width: 40px; padding: 0 .75rem; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; background: #fff; border: 1px solid #e2e8f0; font-size: .8rem; font-weight: 600; color: #475569; transition: background-color .2s, color .2s, border-color .2s, box-shadow .2s; }
+    .bsd-sh i { display: flex; font-size: 15px; }
+    .bsd-sh:hover { background: var(--h); border-color: var(--h); color: #fff; box-shadow: 0 10px 20px -12px rgba(15,23,42,.5); }
+    .bsd-sh.is-copied { background: #16a34a; border-color: #16a34a; color: #fff; }
+
+    .bsd-back { display: inline-flex; align-items: center; gap: .5rem; margin-top: 1.25rem; padding: .7rem 1.1rem; border-radius: 12px; background: #fff; border: 1px solid #e2e8f0; color: #334155; font-size: .85rem; font-weight: 600; transition: border-color .2s, color .2s; }
+    .bsd-back i { display: flex; font-size: 12px; transition: transform .25s cubic-bezier(.25,1,.5,1); }
+    .bsd-back:hover { border-color: var(--c); color: var(--c); }
+    .bsd-back:hover i { transform: translateX(-4px); }
+
+    /* Sidebar */
+    .bsd-side { display: flex; flex-direction: column; gap: 1.5rem; }
+    @media (min-width: 1024px) { .bsd-side { position: sticky; top: 6.5rem; } }
+    .bsd-related { background: #fff; border: 1px solid #eef0f3; border-radius: 1.5rem; padding: 1.35rem; box-shadow: 0 1px 2px rgba(16,24,40,.04); }
+    .bsd-related__head { display: flex; align-items: center; gap: .7rem; padding-bottom: 1rem; margin-bottom: .5rem; border-bottom: 1px solid #f1f5f9; }
+    .bsd-related__icon { width: 38px; height: 38px; border-radius: 12px; background: var(--cs); color: var(--c); display: flex; align-items: center; justify-content: center; font-size: 16px; }
+    .bsd-related__icon i { display: flex; }
+    .bsd-related__head h3 { font-size: 1.05rem; font-weight: 700; color: #0f172a; }
+    .bsd-rel { display: flex; align-items: center; gap: .85rem; padding: .7rem .5rem; margin: 0 -.5rem; border-radius: 14px; transition: background-color .2s; }
+    .bsd-rel + .bsd-rel { border-top: 1px dashed #eef0f3; }
+    .bsd-rel:hover { background: #f8fafc; }
+    .bsd-rel__thumb { width: 76px; height: 60px; flex-shrink: 0; border-radius: 12px; overflow: hidden; background: var(--cs); color: var(--c); display: flex; align-items: center; justify-content: center; font-size: 20px; }
+    .bsd-rel__thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
+    .bsd-rel:hover .bsd-rel__thumb img { transform: scale(1.08); }
+    .bsd-rel__title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .86rem; font-weight: 600; line-height: 1.4; color: #0f172a; transition: color .2s; }
+    .bsd-rel:hover .bsd-rel__title { color: var(--c); }
+    .bsd-rel__sub { display: block; margin-top: .25rem; font-size: .72rem; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bsd-related__empty { text-align: center; padding: 1.5rem 0; font-size: .85rem; color: #94a3b8; }
+    .bsd-related__all { display: flex; align-items: center; justify-content: center; gap: .5rem; margin-top: 1rem; padding: .75rem 1rem; border-radius: 12px; background: var(--c); color: #fff; font-size: .85rem; font-weight: 600; transition: filter .2s, box-shadow .2s; }
+    .bsd-related__all i { display: flex; font-size: 12px; transition: transform .25s cubic-bezier(.25,1,.5,1); }
+    .bsd-related__all:hover { filter: brightness(1.08); box-shadow: 0 12px 24px -12px var(--c); }
+    .bsd-related__all:hover i { transform: translateX(4px); }
+</style>
+@endpush
 @endsection

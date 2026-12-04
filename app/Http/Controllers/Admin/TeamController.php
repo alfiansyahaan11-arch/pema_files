@@ -17,14 +17,20 @@ class TeamController extends Controller
         $sortDir = in_array($request->sort_dir, ['asc', 'desc']) ? $request->sort_dir : 'asc';
 
         $teams = Team::query()
-            ->when($request->search, fn($q, $v) => $q->where('name', 'like', "%{$v}%"))
+            ->when($request->search, fn($q, $v) => $q->where(fn($w) => $w->where('name', 'like', "%{$v}%")->orWhere('position', 'like', "%{$v}%")))
             ->when($request->filter, fn($q, $v) => $q->where('category', $v))
             ->orderBy($sortBy, $sortDir)
             ->orderBy('id')
             ->paginate(15)
             ->appends(request()->query());
 
-        return view('admin.team.index', compact('teams', 'sortBy', 'sortDir'));
+        $stats = [
+            'total'     => Team::count(),
+            'direksi'   => Team::where('category', 'direksi')->count(),
+            'komisaris' => Team::where('category', 'komisaris')->count(),
+        ];
+
+        return view('admin.team.index', compact('teams', 'sortBy', 'sortDir', 'stats'));
     }
 
     public function create(): View
@@ -50,8 +56,9 @@ class TeamController extends Controller
             'name'       => ['required', 'string', 'max:255'],
             'position'   => ['required', 'string', 'max:255'],
             'category'   => ['required', 'in:direksi,komisaris'],
+            'biography'  => ['nullable', 'string'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
-            'photo'      => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+            'photo'      => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
         ], [
             'name.required'       => 'Nama wajib diisi.',
             'name.string'         => 'Nama harus berupa teks.',
@@ -65,7 +72,7 @@ class TeamController extends Controller
             'sort_order.min'      => 'Urutan minimal 0.',
             'photo.image'         => 'File harus berupa gambar.',
             'photo.mimes'         => 'Format foto harus jpeg, png, jpg, atau webp.',
-            'photo.max'           => 'Ukuran foto maksimal :max KB.',
+            'photo.max'           => 'Ukuran foto maksimal 5MB.',
         ]);
 
         // Ensure unique sort_order within category
@@ -93,7 +100,7 @@ class TeamController extends Controller
             'category'   => ['required', 'in:direksi,komisaris'],
             'biography'  => ['nullable', 'string'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
-            'photo'      => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+            'photo'      => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
         ], [
             'name.required'       => 'Nama wajib diisi.',
             'name.string'         => 'Nama harus berupa teks.',
@@ -107,7 +114,7 @@ class TeamController extends Controller
             'sort_order.min'      => 'Urutan minimal 0.',
             'photo.image'         => 'File harus berupa gambar.',
             'photo.mimes'         => 'Format foto harus jpeg, png, jpg, atau webp.',
-            'photo.max'           => 'Ukuran foto maksimal :max KB.',
+            'photo.max'           => 'Ukuran foto maksimal 5MB.',
         ]);
 
         // Ensure unique sort_order within category (exclude current item)
@@ -125,6 +132,9 @@ class TeamController extends Controller
                 Storage::disk('public')->delete($team->photo);
             }
             $validated['photo'] = $request->file('photo')->store('team', 'public');
+        } elseif ($request->boolean('remove_photo') && $team->photo) {
+            Storage::disk('public')->delete($team->photo);
+            $validated['photo'] = null;
         }
 
         $team->update($validated);

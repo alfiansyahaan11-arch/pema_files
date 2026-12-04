@@ -25,7 +25,8 @@ class ProductController extends Controller
     public function create(): View
     {
         return view('admin.produk.form', [
-            'product' => new Product(),
+            'product'      => new Product(),
+            'kategoriList' => $this->kategoriList(),
         ]);
     }
 
@@ -37,12 +38,12 @@ class ProductController extends Controller
             'kategori'   => ['nullable', 'string', 'max:100'],
             'harga'      => ['nullable', 'string', 'max:100'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
-            'gambar'     => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+            'gambar'     => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
         ], [
             'nama.required'   => 'Nama produk wajib diisi.',
             'gambar.image'    => 'File harus berupa gambar.',
             'gambar.mimes'    => 'Format gambar harus jpeg, png, jpg, atau webp.',
-            'gambar.max'      => 'Ukuran gambar maksimal :max KB.',
+            'gambar.max'      => 'Ukuran gambar maksimal 5MB.',
         ]);
 
         $sortOrder = $validated['sort_order'] ?? 0;
@@ -63,7 +64,39 @@ class ProductController extends Controller
 
     public function edit(Product $product): View
     {
-        return view('admin.produk.form', compact('product'));
+        return view('admin.produk.form', [
+            'product'      => $product,
+            'kategoriList' => $this->kategoriList(),
+        ]);
+    }
+
+    /** Kategori yang sudah pernah dipakai, untuk saran isian di form. */
+    /** Contoh kategori produk vendor / UMKM (bisa ditambah di sini). */
+    private const KATEGORI_REFERENSI = [
+        'Kuliner',
+        'Kopi & Minuman',
+        'Oleh-oleh Khas Aceh',
+        'Kerajinan Tangan',
+        'Fesyen & Tekstil',
+        'Pertanian & Perkebunan',
+        'Perikanan & Kelautan',
+        'Peternakan',
+        'Herbal & Kesehatan',
+        'Kecantikan & Perawatan',
+        'Dekorasi & Furnitur',
+        'Jasa',
+    ];
+
+    /** Kategori referensi + kategori lain yang sudah pernah dipakai, untuk saran isian di form. */
+    private function kategoriList()
+    {
+        $dipakai = Product::whereNotNull('kategori')->where('kategori', '!=', '')
+            ->distinct()->orderBy('kategori')->pluck('kategori');
+
+        return collect(self::KATEGORI_REFERENSI)
+            ->merge($dipakai)
+            ->unique(fn ($k) => mb_strtolower(trim($k)))
+            ->values();
     }
 
     public function update(Request $request, Product $product): RedirectResponse
@@ -74,12 +107,12 @@ class ProductController extends Controller
             'kategori'   => ['nullable', 'string', 'max:100'],
             'harga'      => ['nullable', 'string', 'max:100'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
-            'gambar'     => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+            'gambar'     => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
         ], [
             'nama.required'   => 'Nama produk wajib diisi.',
             'gambar.image'    => 'File harus berupa gambar.',
             'gambar.mimes'    => 'Format gambar harus jpeg, png, jpg, atau webp.',
-            'gambar.max'      => 'Ukuran gambar maksimal :max KB.',
+            'gambar.max'      => 'Ukuran gambar maksimal 5MB.',
         ]);
 
         $sortOrder = $validated['sort_order'] ?? 0;
@@ -93,6 +126,10 @@ class ProductController extends Controller
                 Storage::disk('public')->delete($product->gambar);
             }
             $validated['gambar'] = $request->file('gambar')->store('produk', 'public');
+        } elseif ($request->boolean('remove_gambar') && $product->gambar) {
+            // Tombol "Hapus" gambar di form
+            Storage::disk('public')->delete($product->gambar);
+            $validated['gambar'] = null;
         }
 
         $product->update($validated);

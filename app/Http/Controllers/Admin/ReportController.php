@@ -14,6 +14,8 @@ class ReportController extends Controller
         $reports = Report::query()
             ->when($request->search, fn($q, $v) => $q->where('title', 'like', "%{$v}%"))
             ->when($request->filter, fn($q, $v) => $q->where('year', $v))
+            ->when($request->status === 'publik', fn($q) => $q->where('is_published', true))
+            ->when($request->status === 'draft', fn($q) => $q->where('is_published', false))
             ->orderBy('year', 'desc')
             ->orderBy('created_at', 'desc')
             ->paginate(15)
@@ -21,7 +23,15 @@ class ReportController extends Controller
 
         $years = Report::select('year')->distinct()->orderBy('year', 'desc')->pluck('year');
 
-        return view('admin.laporan.index', compact('reports', 'years'));
+        // Ringkasan untuk kartu statistik
+        $stats = [
+            'total'     => Report::count(),
+            'publik'    => Report::where('is_published', true)->count(),
+            'draft'     => Report::where('is_published', false)->count(),
+            'tanpaFile' => Report::where(fn ($q) => $q->whereNull('file')->orWhere('file', ''))->count(),
+        ];
+
+        return view('admin.laporan.index', compact('reports', 'years', 'stats'));
     }
 
     public function create()

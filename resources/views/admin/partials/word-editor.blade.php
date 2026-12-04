@@ -200,7 +200,7 @@
                             headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
                             body: data,
                         }).then(function (res) {
-                            if (res.status === 422) throw { message: 'Gambar tidak valid. Format JPG/PNG/GIF/WebP, maks. 2MB.', remove: true };
+                            if (res.status === 422) throw { message: 'Gambar tidak valid. Format JPG/PNG/GIF/WebP, maks. 5MB.', remove: true };
                             if (!res.ok) throw { message: 'Gagal mengunggah gambar (HTTP ' + res.status + ').', remove: true };
                             return res.json();
                         }).then(function (json) {

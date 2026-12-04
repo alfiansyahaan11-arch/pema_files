@@ -15,12 +15,19 @@ class NewsController extends Controller
     {
         $newsList = News::type('berita')
             ->when($request->search, fn($q, $v) => $q->where('title', 'like', "%{$v}%"))
-            ->when($request->filter !== null, fn($q) => $q->where('is_published', $request->filter === 'published'))
+            ->when($request->filled('filter'), fn($q) => $q->where('is_published', $request->filter === 'published'))
             ->latest()
             ->paginate(10)
             ->appends(request()->query());
 
-        return view('admin.berita.index', compact('newsList'));
+        $stats = [
+            'total'  => News::type('berita')->count(),
+            'publik' => News::type('berita')->where('is_published', true)->count(),
+            'draft'  => News::type('berita')->where('is_published', false)->count(),
+            'bulan'  => News::type('berita')->whereYear('created_at', now()->year)->whereMonth('created_at', now()->month)->count(),
+        ];
+
+        return view('admin.berita.index', compact('newsList', 'stats'));
     }
 
     public function create()
@@ -33,7 +40,7 @@ class NewsController extends Controller
         $validated = $request->validate([
             'title'       => ['required', 'string', 'max:255'],
             'content'     => ['required', 'string'],
-            'image'       => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif,webp', 'max:2048'],
+            'image'       => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif,webp', 'max:5120'],
             'date'        => ['required', 'date'],
             'author'      => ['required', 'string', 'max:255'],
             'is_published'=> ['nullable', 'boolean'],
@@ -45,7 +52,7 @@ class NewsController extends Controller
             'content.string'       => 'Konten harus berupa teks.',
             'image.image'          => 'File harus berupa gambar.',
             'image.mimes'          => 'Format gambar harus jpeg, png, jpg, gif, atau webp.',
-            'image.max'            => 'Ukuran gambar maksimal :max KB.',
+            'image.max'            => 'Ukuran gambar maksimal 5MB.',
             'date.required'        => 'Tanggal wajib diisi.',
             'date.date'            => 'Format tanggal tidak valid.',
             'author.required'      => 'Penulis wajib diisi.',
@@ -77,7 +84,7 @@ class NewsController extends Controller
         $validated = $request->validate([
             'title'       => ['required', 'string', 'max:255'],
             'content'     => ['required', 'string'],
-            'image'       => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif,webp', 'max:2048'],
+            'image'       => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif,webp', 'max:5120'],
             'date'        => ['required', 'date'],
             'author'      => ['required', 'string', 'max:255'],
             'is_published'=> ['nullable', 'boolean'],
@@ -89,7 +96,7 @@ class NewsController extends Controller
             'content.string'       => 'Konten harus berupa teks.',
             'image.image'          => 'File harus berupa gambar.',
             'image.mimes'          => 'Format gambar harus jpeg, png, jpg, gif, atau webp.',
-            'image.max'            => 'Ukuran gambar maksimal :max KB.',
+            'image.max'            => 'Ukuran gambar maksimal 5MB.',
             'date.required'        => 'Tanggal wajib diisi.',
             'date.date'            => 'Format tanggal tidak valid.',
             'author.required'      => 'Penulis wajib diisi.',
@@ -106,9 +113,7 @@ class NewsController extends Controller
             }
 
             $validated['image'] = $request->file('image')->store('news', 'public');
-        }
-
-        if ($request->boolean('remove_image') && $news->image) {
+        } elseif ($request->boolean('remove_image') && $news->image) {
             Storage::disk('public')->delete($news->image);
             $validated['image'] = null;
         }
@@ -137,12 +142,19 @@ class NewsController extends Controller
     {
         $newsList = News::type('pengumuman')
             ->when($request->search, fn($q, $v) => $q->where('title', 'like', "%{$v}%"))
-            ->when($request->filter !== null, fn($q) => $q->where('is_published', $request->filter === 'published'))
+            ->when($request->filled('filter'), fn($q) => $q->where('is_published', $request->filter === 'published'))
             ->latest()
             ->paginate(10)
             ->appends(request()->query());
 
-        return view('admin.pengumuman.index', compact('newsList'));
+        $stats = [
+            'total'  => News::type('pengumuman')->count(),
+            'publik' => News::type('pengumuman')->where('is_published', true)->count(),
+            'draft'  => News::type('pengumuman')->where('is_published', false)->count(),
+            'lampiran' => News::type('pengumuman')->whereNotNull('document_path')->where('document_path', '!=', '')->count(),
+        ];
+
+        return view('admin.pengumuman.index', compact('newsList', 'stats'));
     }
 
     public function createPengumuman()
@@ -240,9 +252,7 @@ class NewsController extends Controller
                 Storage::disk('public')->delete($news->image);
             }
             $validated['image'] = $request->file('image')->store('news', 'public');
-        }
-
-        if ($request->boolean('remove_image') && $news->image) {
+        } elseif ($request->boolean('remove_image') && $news->image) {
             Storage::disk('public')->delete($news->image);
             $validated['image'] = null;
         }
@@ -279,7 +289,7 @@ class NewsController extends Controller
     public function uploadContentImage(Request $request)
     {
         $request->validate([
-            'image' => ['required', 'image', 'mimes:jpeg,png,jpg,gif,webp', 'max:2048'],
+            'image' => ['required', 'image', 'mimes:jpeg,png,jpg,gif,webp', 'max:5120'],
         ]);
 
         $path = $request->file('image')->store('news/content', 'public');

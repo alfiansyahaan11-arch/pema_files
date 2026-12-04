@@ -132,7 +132,7 @@
                        accept="image/jpeg,image/png,image/jpg,image/gif,image/webp"
                        @change="imagePreview = URL.createObjectURL($event.target.files[0])"
                        class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-pema-500 focus:ring-2 focus:ring-pema-100 outline-none transition-all text-sm file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-medium file:bg-pema-50 file:text-pema-600 hover:file:bg-pema-100 @error('image') border-red-300 bg-red-50 @enderror">
-                <p class="mt-1.5 text-xs text-gray-400">Format: JPG, PNG, GIF, WebP. Maks. 2MB.</p>
+                <p class="mt-1.5 text-xs text-gray-400">Format: JPG, PNG, GIF, WebP. Maks. 5MB.</p>
                 <template x-if="imagePreview">
                     <div class="mt-3">
                         <p class="text-xs font-medium text-gray-500 mb-2">Preview:</p>

@@ -24,14 +24,16 @@ class WebController extends Controller
     {
 
         $businesses = Business::orderBy('sort_order')->get()->groupBy('category');
-        $latestNews = News::type('berita')->where('is_published', true)->latest()->take(3)->get();
+        // Banner utama: 5 berita terbaru; bagian "Berita Terbaru": 3 berita teratas
+        $heroNews = News::type('berita')->where('is_published', true)->latest()->take(5)->get();
+        $latestNews = $heroNews->take(3);
         $partners = Partner::orderBy('sort_order')->get();
         $sambutan = ProfileContent::type('sambutan')->first();
         $banners = Banner::where('is_active', true)->orderBy('sort_order')->get();
-         $statistik = StatistikPema::aktif()->get(); 
+         $statistik = StatistikPema::aktif()->get();
 
         return view('pages.beranda', compact(
-            'businesses', 'latestNews', 'partners', 'sambutan', 'banners', 'statistik'
+            'businesses', 'heroNews', 'latestNews', 'partners', 'sambutan', 'banners', 'statistik'
         ));
 
 }
@@ -57,6 +59,16 @@ class WebController extends Controller
             'agroindustri' => ['label' => 'Agroindustri', 'icon' => 'fi fi-rs-leaf', 'desc' => 'Perkebunan & Perikanan', 'color' => 'green'],
             'jasa' => ['label' => 'Jasa & Perdagangan', 'icon' => 'fi fi-rs-handshake', 'desc' => 'Jasa & Perdagangan', 'color' => 'amber'],
         ];
+
+        // Jumlah unit usaha & foto sampul (foto pertama) per bidang
+        $semua = Business::orderBy('sort_order')->get()->groupBy('category');
+        foreach ($categories as $key => &$c) {
+            $list = $semua->get($key, collect());
+            $c['count'] = $list->count();
+            $c['cover'] = $list->map(fn ($b) => $b->images ? trim(explode(',', $b->images)[0]) : $b->image)->filter()->first();
+            $c['titles'] = $list->pluck('title')->take(3)->all();
+        }
+        unset($c);
 
         return view('pages.bisnis', compact('categories'));
     }
@@ -143,7 +155,7 @@ class WebController extends Controller
         if ($news->type !== 'berita') {
             abort(404);
         }
-        $relatedNews = News::type('berita')->where('id', '!=', $news->id)->latest()->take(3)->get();
+        $relatedNews = News::type('berita')->where('is_published', true)->where('id', '!=', $news->id)->latest()->take(4)->get();
         return view('pages.berita.show', compact('news', 'relatedNews'));
     }
 
@@ -167,7 +179,7 @@ class WebController extends Controller
         if ($news->type !== 'pengumuman') {
             abort(404);
         }
-        $relatedNews = News::type('pengumuman')->where('id', '!=', $news->id)->latest()->take(3)->get();
+        $relatedNews = News::type('pengumuman')->where('is_published', true)->where('id', '!=', $news->id)->latest()->take(4)->get();
         return view('pages.pengumuman.show', compact('news', 'relatedNews'));
     }
 
@@ -246,8 +258,8 @@ class WebController extends Controller
     {
         $agendaList = Agenda::where('is_published', true)
             ->when($request->search, fn($q, $v) => $q->where('title', 'like', "%{$v}%"))
-            ->when($request->filter === 'upcoming', fn($q) => $q->where('date', '>=', now()))
-            ->when($request->filter === 'past', fn($q) => $q->where('date', '<', now()))
+            ->when($request->filter === 'upcoming', fn($q) => $q->whereDate('date', '>=', today()))
+            ->when($request->filter === 'past', fn($q) => $q->whereDate('date', '<', today()))
             ->orderBy('date', 'desc')
             ->paginate(9)
             ->appends(request()->query());

@@ -48,11 +48,11 @@ class ProfileController extends Controller
             }
 
             $request->validate([
-                "avatar" => ["nullable", "image", "mimes:jpg,jpeg,png,webp", "max:2048", "dimensions:min_width=64,min_height=64"],
+                "avatar" => ["nullable", "image", "mimes:jpg,jpeg,png,webp", "max:5120", "dimensions:min_width=64,min_height=64"],
             ], [
                 "avatar.image"      => "Foto profil harus berupa gambar.",
                 "avatar.mimes"      => "Format foto profil harus JPG, PNG, atau WebP.",
-                "avatar.max"        => "Ukuran foto profil maksimal 2MB.",
+                "avatar.max"        => "Ukuran foto profil maksimal 5MB.",
                 "avatar.dimensions" => "Foto profil minimal 64 x 64 piksel.",
             ]);
 

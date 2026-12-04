@@ -62,6 +62,17 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
+    <style>
+        /* Cegah kartu "bergetar" saat kursor di tepi bawah:
+           kartu terangkat saat hover, jadi area hover diperluas ke bawah sejauh jarak angkatnya */
+        :is(.hm-card, .hm-stat, .bn-feat, .bn-card, .bsx-card, .bs-card, .ks-card, .vd-card, .kt-qcard, .lp-card, .pg-card, .gl-card, .ag-item, .kr-card, .pt-logo) { position: relative; }
+        :is(.hm-card, .hm-stat, .bn-feat, .bn-card, .bsx-card, .bs-card, .ks-card, .vd-card, .kt-qcard, .lp-card, .pg-card, .gl-card, .ag-item, .kr-card, .pt-logo):hover::before {
+            content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 14px;
+        }
+        /* Kartu lama (galeri, pengumuman) memakai overflow:hidden sehingga area tambahan terpotong:
+           efek angkatnya diganti bayangan saja agar tidak bergetar */
+        html body .card-hover:hover { transform: none; }
+    </style>
 
     <!-- Google Analytics 4 -->
     @if(config('services.ga4_measurement_id') || env('GA4_MEASUREMENT_ID'))

@@ -3,10 +3,34 @@
 @section('title', 'Dashboard')
 @section('page_title', 'Dashboard')
 
+@php
+    $jam = (int) now()->format('H');
+    $sapaan = $jam < 11 ? 'Selamat pagi' : ($jam < 15 ? 'Selamat siang' : ($jam < 18 ? 'Selamat sore' : 'Selamat malam'));
+    $namaUser = auth()->user()->name ?? 'Admin';
+@endphp
+
 @section('content')
-<div class="p-6 space-y-6">
+<div class="db">
+
+    {{-- ===== Sambutan ===== --}}
+    <section class="db-hero">
+        <div class="db-hero__motif" aria-hidden="true"></div>
+        <div class="db-hero__glow" aria-hidden="true"></div>
+        <div class="db-hero__text">
+            <p class="db-hero__date"><i class="fi fi-rs-calendar"></i> {{ now()->translatedFormat('l, d F Y') }}</p>
+            <h1>{{ $sapaan }}, <span>{{ $namaUser }}</span></h1>
+            <p class="db-hero__lead">Selamat datang di Panel Admin PT PEMA. Berikut ringkasan aktivitas website hari ini.</p>
+        </div>
+        <div class="db-hero__actions">
+            <a href="{{ route('beranda') }}" target="_blank" rel="noopener" class="db-hero__btn">
+                <i class="fi fi-rs-globe"></i> Lihat Website
+            </a>
+        </div>
+    </section>
+
+    {{-- ===== Aksi cepat (tampilan awal) ===== --}}
     <div class="bg-gray-200 rounded-xl shadow-sm border border-gray-200 p-5">
-        <div style="display:grid; grid-template-columns:repeat(6,1fr); gap:12px;">
+        <div class="qa-grid" style="display:grid; grid-template-columns:repeat(6,1fr); gap:12px;">
 
             {{-- Bisnis --}}
             <a href="{{ route('admin.bisnis.index') }}" class="qa-btn qa-rose">
@@ -71,202 +95,228 @@
         </div>
     </div>
 
-    {{-- ================= GOOGLE ANALYTICS ================= --}}
+    {{-- ===== Google Analytics ===== --}}
     @if($analytics['available'])
-        {{-- Kartu ringkasan --}}
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-                <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 bg-pema-50 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <i class="fi fi-rs-chart-line-up text-pema-500 text-sm"></i>
-                    </div>
-                    <div>
-                        <p class="text-xs text-gray-400">Page Views Bulan Ini</p>
-                        <p class="text-lg font-heading font-semibold text-gray-900">{{ number_format($analytics['totalThisMonth']) }}</p>
-                    </div>
+        <section class="db-kpis">
+            <div class="db-kpi db-kpi--main">
+                <div class="db-kpi__top">
+                    <span class="db-kpi__icon"><i class="fi fi-rs-chart-line-up"></i></span>
+                    <span class="db-trend {{ $analytics['growth'] >= 0 ? 'is-up' : 'is-down' }}">
+                        <i class="fi {{ $analytics['growth'] >= 0 ? 'fi-rs-arrow-trend-up' : 'fi-rs-arrow-trend-down' }}"></i>
+                        {{ abs($analytics['growth']) }}%
+                    </span>
                 </div>
-                <p class="text-xs mt-2 {{ $analytics['growth'] >= 0 ? 'text-green-600' : 'text-red-600' }}">
-                    {{ $analytics['growth'] >= 0 ? '▲' : '▼' }} {{ abs($analytics['growth']) }}% vs bulan lalu
-                </p>
+                <p class="db-kpi__value">{{ number_format($analytics['totalThisMonth']) }}</p>
+                <p class="db-kpi__label">Page Views Bulan Ini <span>· vs bulan lalu</span></p>
             </div>
-
-            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-                <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 bg-blue-50 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <i class="fi fi-rs-calendar text-blue-500 text-sm"></i>
-                    </div>
-                    <div>
-                        <p class="text-xs text-gray-400">Page Views Bulan Lalu</p>
-                        <p class="text-lg font-heading font-semibold text-gray-900">{{ number_format($analytics['totalLastMonth']) }}</p>
-                    </div>
+            <div class="db-kpi">
+                <div class="db-kpi__top">
+                    <span class="db-kpi__icon" style="--c:#7c3aed; --cs:#f5f3ff"><i class="fi fi-rs-calendar"></i></span>
                 </div>
+                <p class="db-kpi__value">{{ number_format($analytics['totalLastMonth']) }}</p>
+                <p class="db-kpi__label">Page Views Bulan Lalu</p>
             </div>
+            <div class="db-kpi">
+                <div class="db-kpi__top">
+                    <span class="db-kpi__icon" style="--c:#16a34a; --cs:#ecfdf5"><i class="fi fi-rs-users"></i></span>
+                    <span class="db-live"><span></span> Hari ini</span>
+                </div>
+                <p class="db-kpi__value">{{ number_format($analytics['visitorsToday']) }}</p>
+                <p class="db-kpi__label">Pengunjung Hari Ini</p>
+            </div>
+        </section>
 
-            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-                <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 bg-green-50 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <i class="fi fi-rs-user text-green-500 text-sm"></i>
-                    </div>
-                    <div>
-                        <p class="text-xs text-gray-400">Pengunjung Hari Ini</p>
-                        <p class="text-lg font-heading font-semibold text-gray-900">
-                            {{ number_format($analytics['visitorsToday']) }}
-                        </p>
-                    </div>
+        {{-- Grafik --}}
+        <section class="db-panel">
+            <div class="db-panel__head">
+                <div class="db-title"><span class="db-title__icon"><i class="fi fi-rs-chart-histogram"></i></span><div><h3>Statistik Pengunjung</h3><p>Data dari Google Analytics</p></div></div>
+                <div class="db-tabs">
+                    <button type="button" data-chart-tab="all" class="chart-tab chart-tab-active">Semua</button>
+                    <button type="button" data-chart-tab="new" class="chart-tab">Website Baru</button>
+                    <button type="button" data-chart-tab="old" class="chart-tab">Website Lama</button>
                 </div>
             </div>
-        </div>
 
-        {{-- Menu grafik: pilih grafik yang ditampilkan --}}
-        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
-            <div class="flex items-center gap-2">
-                <div class="w-8 h-8 bg-pema-50 rounded-lg flex items-center justify-center">
-                    <i class="fi fi-rs-chart-line-up text-pema-500 text-sm"></i>
-                </div>
-                <h3 class="font-heading font-semibold text-gray-900 text-sm">Menu Grafik</h3>
-            </div>
-            <div class="flex items-center gap-2 flex-wrap">
-                <button type="button" data-chart-tab="all" class="chart-tab chart-tab-active">Semua Grafik</button>
-                <button type="button" data-chart-tab="new" class="chart-tab">Website Baru</button>
-                <button type="button" data-chart-tab="old" class="chart-tab">Website Lama</button>
-            </div>
-        </div>
-
-        {{-- Grafik pengunjung: website baru & website lama --}}
-        <div id="chartGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-
-          {{-- Website baru --}}
             @php
-             $totalVisitorsNew  = collect($analytics['chart']['visitors'] ?? [])->sum();
-             $totalPageViewsNew = collect($analytics['chart']['pageViews'] ?? [])->sum();
+                $totalVisitorsNew  = collect($analytics['chart']['visitors'] ?? [])->sum();
+                $totalPageViewsNew = collect($analytics['chart']['pageViews'] ?? [])->sum();
             @endphp
-    <div id="chartCardNew" class="bg-white rounded-2xl border border-gray-100 shadow-sm">
-    <div class="px-5 py-4 border-b border-gray-100">
-        <h3 class="font-heading font-semibold text-gray-900 text-sm">Website Baru</h3>
-        <p class="text-xs text-gray-400 mt-0.5">Pengunjung 30 hari terakhir</p>
-    </div>
-    <div class="p-5">
-        <canvas id="visitorsChart" height="150"></canvas>
-
-        {{-- ▼ TAMBAHAN: total website baru ▼ --}}
-        <div class="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-gray-50">
-            <div>
-                <p class="text-xs text-gray-400">Total Visitors (30 hari)</p>
-                <p class="text-sm font-semibold text-gray-900">{{ number_format($totalVisitorsNew) }}</p>
-            </div>
-            <div>
-                <p class="text-xs text-gray-400">Total Page Views (30 hari)</p>
-                <p class="text-sm font-semibold text-gray-900">{{ number_format($totalPageViewsNew) }}</p>
-            </div>
-        </div>
-        {{-- ▲ TAMBAHAN ▲ --}}
-        </div>
-        </div>
-
-            
-            {{-- Website lama --}}
-            <div id="chartCardOld" class="bg-white rounded-2xl border border-gray-100 shadow-sm">
-                <div class="px-5 py-4 border-b border-gray-100">
-                    <h3 class="font-heading font-semibold text-gray-900 text-sm">Website Lama</h3>
-                    <p class="text-xs text-gray-400 mt-0.5">Pengunjung per bulan: 2025 (Jan-Des) &amp; 2026 (Jan-Mei)</p>
+            <div id="chartGrid" class="db-charts">
+                <div id="chartCardNew" class="db-chart">
+                    <div class="db-chart__head">
+                        <div>
+                            <h4>Website Baru</h4>
+                            <p>Pengunjung 30 hari terakhir</p>
+                        </div>
+                        <span class="db-badge">30 hari</span>
+                    </div>
+                    <div class="db-chart__canvas"><canvas id="visitorsChart"></canvas></div>
+                    <div class="db-chart__sum">
+                        <div><span class="db-dot" style="background:#0A6AC9"></span><p>Total Visitors</p><strong>{{ number_format($totalVisitorsNew) }}</strong></div>
+                        <div><span class="db-dot" style="background:#d4a73a"></span><p>Total Page Views</p><strong>{{ number_format($totalPageViewsNew) }}</strong></div>
+                    </div>
                 </div>
-                <div class="p-5">
+
+                <div id="chartCardOld" class="db-chart">
+                    <div class="db-chart__head">
+                        <div>
+                            <h4>Website Lama</h4>
+                            <p>Pengunjung per bulan: 2025 (Jan–Des) &amp; 2026 (Jan–Mei)</p>
+                        </div>
+                        <span class="db-badge db-badge--muted">Arsip</span>
+                    </div>
                     @if($oldWebsite['available'])
-                        <canvas id="oldWebsiteChart" height="150"></canvas>
-                        <div class="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-gray-50">
-                            <div>
-                                <p class="text-xs text-gray-400">Total 2025</p>
-                                <p class="text-sm font-semibold text-gray-900">{{ number_format($oldWebsite['total2025']) }}</p>
-                            </div>
-                            <div>
-                                <p class="text-xs text-gray-400">Total Jan-Mei 2026</p>
-                                <p class="text-sm font-semibold text-gray-900">{{ number_format($oldWebsite['total2026']) }}</p>
-                            </div>
+                        <div class="db-chart__canvas"><canvas id="oldWebsiteChart"></canvas></div>
+                        <div class="db-chart__sum">
+                            <div><span class="db-dot" style="background:#042c57"></span><p>Total 2025</p><strong>{{ number_format($oldWebsite['total2025']) }}</strong></div>
+                            <div><span class="db-dot" style="background:#e11d48"></span><p>Total Jan–Mei 2026</p><strong>{{ number_format($oldWebsite['total2026']) }}</strong></div>
                         </div>
                     @else
-                        <p class="text-sm text-gray-400 text-center py-10">
-                            Data website lama belum tersedia.<br>
-                            <span class="text-xs">Periksa ANALYTICS_OLD_PROPERTY_ID di .env dan akses service account.</span>
-                        </p>
+                        <div class="db-empty">
+                            <i class="fi fi-rs-chart-line-up"></i>
+                            <p>Data website lama belum tersedia.</p>
+                            <span>Periksa ANALYTICS_OLD_PROPERTY_ID di .env dan akses service account.</span>
+                        </div>
                     @endif
                 </div>
             </div>
-        </div>
-
-        {{-- Halaman terpopuler --}}
-        <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-            <h3 class="font-heading font-semibold text-gray-900 text-sm">Halaman Terpopuler</h3>
-            <a href="{{ route('admin.dashboard.halaman-terpopuler') }}" class="text-pema-500 hover:text-pema-600 text-xs font-medium">Lihat Semua</a>
-        </div>
-            <div class="p-5">
-                @if($analytics['topPages']->count() > 0)
-                    <div class="space-y-3">
-                        @foreach($analytics['topPages'] as $page)
-                            <div class="flex items-center justify-between gap-3 pb-3 {{ !$loop->last ? 'border-b border-gray-50' : '' }}">
-                                <span class="text-sm text-gray-700 truncate" title="{{ $page['fullPageUrl'] ?? $page['pageTitle'] ?? '' }}">
-                                    {{ $page['pageTitle'] ?? $page['fullPageUrl'] ?? '-' }}
-                                </span>
-                                <span class="text-xs font-medium text-gray-400 flex-shrink-0">{{ number_format($page['screenPageViews'] ?? 0) }}</span>
-                            </div>
-                        @endforeach
-                    </div>
-                @else
-                    <p class="text-sm text-gray-400 text-center py-4">Belum ada data.</p>
-                @endif
-            </div>
-        </div>
+        </section>
     @else
-        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 bg-amber-50 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <i class="fi fi-rs-exclamation text-amber-500 text-sm"></i>
-                </div>
-                <div>
-                    <p class="text-sm font-medium text-gray-900">Google Analytics belum dikonfigurasi</p>
-                    <p class="text-xs text-gray-400">Periksa kembali kredensial dan Property ID di file .env.</p>
-                </div>
+        <section class="db-alert">
+            <span class="db-alert__icon"><i class="fi fi-rs-exclamation"></i></span>
+            <div>
+                <p class="db-alert__title">Google Analytics belum dikonfigurasi</p>
+                <p class="db-alert__text">Periksa kembali kredensial dan Property ID di file .env.</p>
             </div>
-        </div>
+        </section>
     @endif
 
-        <!-- Berita Terbaru -->
-        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm">
-            <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-                <h3 class="font-heading font-semibold text-gray-900 text-sm">Berita Terbaru</h3>
-                <a href="{{ route('admin.berita.index') }}" class="text-pema-500 hover:text-pema-600 text-xs font-medium">Lihat Semua</a>
-            </div>
-            <div class="p-5">
-                @if($stats['berita_terbaru']->count() > 0)
-                    <div class="space-y-3">
-                        @foreach($stats['berita_terbaru'] as $berita)
-                            <div class="flex items-start gap-3 pb-3 {{ !$loop->last ? 'border-b border-gray-50' : '' }}">
-                                 <div class="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0 mt-0.5 bg-gray-50">
-                                     @if($berita->image)
-                                         <img src="{{ asset('storage/' . $berita->image) }}" alt="" class="w-full h-full object-cover">
-                                     @else
-                                         <div class="w-full h-full flex items-center justify-center bg-pema-50">
-                                             <i class="fi fi-rs-newspaper text-pema-400 text-sm"></i>
-                                         </div>
-                                     @endif
-                                 </div>
-                                <div class="min-w-0">
-                                    <p class="text-sm font-medium text-gray-900 truncate">{{ $berita->title }}</p>
-                                    <p class="text-xs text-gray-400">{{ $berita->created_at->format('d M Y') }}</p>
+    {{-- ===== Halaman terpopuler & berita terbaru ===== --}}
+    <section class="db-two">
+        @if($analytics['available'])
+            @php $maxViews = max(1, (int) collect($analytics['topPages'])->max('screenPageViews')); @endphp
+            <div class="db-panel">
+                <div class="db-panel__head">
+                    <div class="db-title"><span class="db-title__icon"><i class="fi fi-rs-flame"></i></span><h3>Halaman Terpopuler</h3></div>
+                    <a href="{{ route('admin.dashboard.halaman-terpopuler') }}" class="db-more">Lihat Semua <i class="fi fi-rs-arrow-small-right"></i></a>
+                </div>
+                @if($analytics['topPages']->count() > 0)
+                    <ol class="db-top">
+                        @foreach($analytics['topPages'] as $page)
+                            @php $v = (int) ($page['screenPageViews'] ?? 0); @endphp
+                            <li class="db-top__item">
+                                <span class="db-top__rank {{ $loop->index < 3 ? 'is-top' : '' }}">{{ $loop->iteration }}</span>
+                                <div class="db-top__main">
+                                    <div class="db-top__row">
+                                        <span class="db-top__title" title="{{ $page['fullPageUrl'] ?? $page['pageTitle'] ?? '' }}">{{ $page['pageTitle'] ?? $page['fullPageUrl'] ?? '-' }}</span>
+                                        <span class="db-top__val">{{ number_format($v) }}</span>
+                                    </div>
+                                    <div class="db-top__bar"><span style="width: {{ round($v / $maxViews * 100) }}%"></span></div>
                                 </div>
-                            </div>
+                            </li>
                         @endforeach
-                    </div>
+                    </ol>
                 @else
-                    <p class="text-sm text-gray-400 text-center py-4">Belum ada berita.</p>
+                    <div class="db-empty"><i class="fi fi-rs-flame"></i><p>Belum ada data.</p></div>
                 @endif
             </div>
-        </div>
+        @endif
 
+        <div class="db-panel db-panel--news">
+            <div class="db-panel__head">
+                <div class="db-title"><span class="db-title__icon"><i class="fi fi-rs-newspaper"></i></span><h3>Berita Terbaru</h3></div>
+                <a href="{{ route('admin.berita.index') }}" class="db-more">Lihat Semua <i class="fi fi-rs-arrow-small-right"></i></a>
+            </div>
+            @if($stats['berita_terbaru']->count() > 0)
+                <div class="db-news">
+                    @foreach($stats['berita_terbaru'] as $berita)
+                        <a href="{{ route('admin.berita.edit', $berita) }}" class="db-news__item">
+                            <span class="db-news__thumb">
+                                @if($berita->image)
+                                    <img src="{{ asset('storage/' . $berita->image) }}" alt="" loading="lazy">
+                                @else
+                                    <i class="fi fi-rs-newspaper"></i>
+                                @endif
+                            </span>
+                            <span class="db-news__main">
+                                <span class="db-news__title">{{ $berita->title }}</span>
+                                <span class="db-news__meta">
+                                    <span><i class="fi fi-rs-clock"></i> {{ $berita->created_at->diffForHumans() }}</span>
+                                    <span class="db-pill {{ $berita->is_published ? 'is-on' : 'is-off' }}">{{ $berita->is_published ? 'Terbit' : 'Draf' }}</span>
+                                </span>
+                            </span>
+                            <i class="fi fi-rs-angle-small-right db-news__go"></i>
+                        </a>
+                    @endforeach
+                </div>
+            @else
+                <div class="db-empty"><i class="fi fi-rs-newspaper"></i><p>Belum ada berita.</p></div>
+            @endif
+        </div>
+    </section>
 </div>
 @endsection
 
 @push('styles')
 <style>
+    .db { display: flex; flex-direction: column; gap: 1.25rem; }
+
+    /* ===== Tampilan HP ===== */
+    @media (max-width: 1023px) {
+        .qa-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 10px !important; }
+    }
+    @media (max-width: 767px) {
+        .db { gap: 1rem; }
+        .db > .bg-gray-200 { padding: .75rem !important; border-radius: 1.1rem !important; }
+        .qa-btn { padding: 14px 6px; }
+        .qa-ico { width: 40px; height: 40px; }
+        .qa-lbl { font-size: 11px; }
+        .db-hero { padding: 1.35rem; border-radius: 1.25rem; }
+        .db-hero__actions { width: 100%; }
+        .db-hero__btn { flex: 1; justify-content: center; }
+        .db-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+        .db-kpi--main { grid-column: 1 / -1; }
+        .db-kpi { padding: 1rem; border-radius: 1.1rem; }
+        .db-kpi__value { margin-top: .75rem; font-size: 1.5rem; }
+        .db-kpi__label { font-size: .74rem; }
+        .db-panel { padding: 1rem; border-radius: 1.15rem; }
+        .db-panel__head { margin-bottom: .9rem; }
+        .db-tabs { width: 100%; }
+        .chart-tab { flex: 1; padding: .5rem .4rem; }
+        .db-chart { padding: .85rem; }
+        .db-chart__canvas { height: 220px; }
+        .db-chart__sum strong { font-size: 1rem; }
+    }
+    @media (min-width: 1024px) { .db { gap: 1.5rem; } }
+    .db i.fi { display: inline-flex; line-height: 1; }
+
+    /* Sambutan */
+    .db-hero { position: relative; overflow: hidden; isolation: isolate; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.25rem; padding: 1.75rem; border-radius: 1.5rem; background: linear-gradient(135deg, #053468 0%, #042c57 55%, #031f40 100%); color: #fff; box-shadow: 0 24px 48px -28px rgba(4,44,87,.7); }
+    @media (min-width: 1024px) { .db-hero { padding: 2rem 2.25rem; } }
+    .db-hero__motif { position: absolute; z-index: -1; right: -60px; top: 50%; width: 340px; aspect-ratio: 1; transform: translateY(-50%); background: url('{{ asset('img/pattern/motif-pema.png') }}') center / contain no-repeat; opacity: .1; }
+    .db-hero__glow { position: absolute; z-index: -1; left: -80px; top: -120px; width: 320px; height: 320px; border-radius: 9999px; background: rgba(10,106,201,.5); filter: blur(80px); }
+    .db-hero__date { display: inline-flex; align-items: center; gap: .45rem; padding: .3rem .75rem; border-radius: 9999px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.14); font-size: .75rem; font-weight: 600; color: #e8bf4a; }
+    .db-hero h1 { margin-top: .85rem; font-family: 'Plus Jakarta Sans', sans-serif; font-size: clamp(1.4rem, 2.4vw, 1.9rem); font-weight: 800; line-height: 1.25; }
+    .db-hero h1 span { color: #e8bf4a; }
+    .db-hero__lead { margin-top: .4rem; font-size: .9rem; color: rgba(255,255,255,.7); max-width: 44rem; }
+    .db-hero__actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+    .db-hero__btn { display: inline-flex; align-items: center; gap: .5rem; height: 44px; padding: 0 1.15rem; border-radius: 12px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); color: #fff; font-size: .85rem; font-weight: 600; transition: background-color .2s, border-color .2s; }
+    .db-hero__btn:hover { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.35); }
+    .db-hero__btn--gold { background: linear-gradient(135deg, #d4a73a, #e8bf4a); border-color: transparent; color: #042c57; }
+    .db-hero__btn--gold:hover { background: linear-gradient(135deg, #dcb047, #f0c958); }
+
+    /* Panel */
+    .db-panel { background: #fff; border: 1px solid #eef0f3; border-radius: 1.35rem; padding: 1.25rem; box-shadow: 0 1px 2px rgba(16,24,40,.04); }
+    @media (min-width: 1024px) { .db-panel { padding: 1.4rem 1.5rem; } }
+    .db-panel__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1.1rem; }
+    .db-title { display: flex; align-items: center; gap: .7rem; }
+    .db-title__icon { width: 36px; height: 36px; border-radius: 11px; background: #eef4fc; color: #0A6AC9; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+    .db-title h3 { font-family: 'Plus Jakarta Sans', sans-serif; font-size: .95rem; font-weight: 600; letter-spacing: -.005em; color: #0f172a; }
+    .db-title p { font-size: .75rem; color: #94a3b8; margin-top: .1rem; }
+    .db-more { display: inline-flex; align-items: center; gap: .25rem; font-size: .78rem; font-weight: 500; color: #0A6AC9; }
+    .db-more i { transition: transform .2s; }
+    .db-more:hover i { transform: translateX(3px); }
+
 /* ── Base card ─────────────────────────────────── */
 .qa-btn {
     display: flex;
@@ -353,104 +403,153 @@
 .qa-rose:hover .qa-ico      { background: #e11d48; color: #fff; box-shadow: 0 4px 14px rgba(225,29,72,.38); }
 .qa-rose:hover .qa-lbl      { color: #be123c; }
 
-/* ══ MENU GRAFIK (tab) ══ */
-.chart-tab {
-    padding: 6px 14px;
-    border-radius: 9999px;
-    border: 1px solid #e5e7eb;
-    background: #ffffff;
-    color: #6b7280;
-    font-size: 12px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-}
-.chart-tab:hover { background: #f9fafb; color: #374151; }
-.chart-tab-active,
-.chart-tab-active:hover {
-    background: #2563eb;
-    border-color: #2563eb;
-    color: #ffffff;
-    box-shadow: 0 4px 12px rgba(37,99,235,.25);
-}
+
+    /* KPI analytics */
+    .db-kpis { display: grid; gap: .75rem; }
+    @media (min-width: 768px) { .db-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; } }
+    .db-kpi { padding: 1.25rem; border-radius: 1.25rem; background: #fff; border: 1px solid #eef0f3; box-shadow: 0 1px 2px rgba(16,24,40,.04); }
+    .db-kpi__top { display: flex; align-items: center; justify-content: space-between; }
+    .db-kpi__icon { --c: #0A6AC9; --cs: #eef4fc; width: 40px; height: 40px; border-radius: 12px; background: var(--cs); color: var(--c); display: flex; align-items: center; justify-content: center; font-size: 16px; }
+    .db-kpi__value { margin-top: 1rem; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.85rem; font-weight: 800; color: #0f172a; line-height: 1; }
+    .db-kpi__label { margin-top: .4rem; font-size: .8rem; color: #64748b; }
+    .db-kpi__label span { color: #94a3b8; }
+    .db-kpi--main { background: linear-gradient(135deg, #0A6AC9, #0857a6); border-color: transparent; box-shadow: 0 20px 40px -24px rgba(10,106,201,.8); }
+    .db-kpi--main .db-kpi__icon { background: rgba(255,255,255,.16); color: #fff; }
+    .db-kpi--main .db-kpi__value { color: #fff; }
+    .db-kpi--main .db-kpi__label, .db-kpi--main .db-kpi__label span { color: rgba(255,255,255,.75); }
+    .db-trend { display: inline-flex; align-items: center; gap: .3rem; padding: .3rem .65rem; border-radius: 9999px; font-size: .75rem; font-weight: 700; }
+    .db-trend.is-up { background: rgba(134,239,172,.2); color: #bbf7d0; }
+    .db-trend.is-down { background: rgba(252,165,165,.2); color: #fecaca; }
+    .db-live { display: inline-flex; align-items: center; gap: .4rem; font-size: .72rem; font-weight: 600; color: #16a34a; }
+    .db-live span { width: 7px; height: 7px; border-radius: 9999px; background: #22c55e; animation: dbPulse 1.6s ease-out infinite; }
+    @keyframes dbPulse { 0% { box-shadow: 0 0 0 0 rgba(34,197,94,.55); } 100% { box-shadow: 0 0 0 8px rgba(34,197,94,0); } }
+
+    /* Grafik */
+    .db-tabs { display: inline-flex; padding: .25rem; border-radius: 12px; background: #f1f5f9; gap: .2rem; }
+    .chart-tab { padding: .45rem .9rem; border-radius: 9px; color: #64748b; font-size: .78rem; font-weight: 600; transition: background-color .2s, color .2s, box-shadow .2s; }
+    .chart-tab:hover { color: #0f172a; }
+    .chart-tab-active, .chart-tab-active:hover { background: #fff; color: #0A6AC9; box-shadow: 0 2px 8px -2px rgba(15,23,42,.15); }
+    .db-charts { display: grid; gap: 1rem; }
+    @media (min-width: 1024px) { .db-charts.is-all { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .db-charts .hidden { display: none; }
+    .db-chart { padding: 1.1rem; border-radius: 1.1rem; border: 1px solid #eef0f3; background: #fbfcfe; min-width: 0; }
+    .db-chart__head { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
+    .db-chart__head h4 { font-size: .9rem; font-weight: 700; color: #0f172a; }
+    .db-chart__head p { margin-top: .15rem; font-size: .74rem; color: #94a3b8; }
+    .db-badge { flex-shrink: 0; padding: .25rem .6rem; border-radius: 9999px; background: #eef4fc; color: #0A6AC9; font-size: .7rem; font-weight: 700; }
+    .db-badge--muted { background: #f1f5f9; color: #64748b; }
+    .db-chart__canvas { position: relative; height: 260px; margin-top: 1rem; }
+    .db-chart__sum { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed #e8edf3; }
+    .db-chart__sum > div { display: grid; grid-template-columns: auto 1fr; column-gap: .45rem; align-items: center; }
+    .db-chart__sum p { font-size: .74rem; color: #64748b; }
+    .db-chart__sum strong { grid-column: 2; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.1rem; font-weight: 800; color: #0f172a; }
+    .db-dot { width: 9px; height: 9px; border-radius: 9999px; }
+
+    .db-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .35rem; padding: 2.5rem 1rem; text-align: center; color: #94a3b8; }
+    .db-empty i { font-size: 26px; color: #cbd5e1; margin-bottom: .25rem; }
+    .db-empty p { font-size: .88rem; color: #64748b; }
+    .db-empty span { font-size: .75rem; }
+
+    .db-alert { display: flex; align-items: center; gap: .9rem; padding: 1.1rem 1.25rem; border-radius: 1.25rem; background: #fffbeb; border: 1px solid #fde68a; }
+    .db-alert__icon { width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px; background: #fef3c7; color: #d97706; display: flex; align-items: center; justify-content: center; }
+    .db-alert__title { font-size: .9rem; font-weight: 700; color: #92400e; }
+    .db-alert__text { font-size: .8rem; color: #b45309; }
+
+    /* Dua kolom */
+    .db-two { display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); }
+    .db-two > *, .db-charts > *, .db-kpis > * { min-width: 0; }
+    @media (min-width: 1024px) { .db-two { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 1.5rem; } }
+
+    .db-two > .db-panel--news { order: -1; }
+    .db-top { display: flex; flex-direction: column; gap: .85rem; }
+    .db-top__item { display: flex; align-items: center; gap: .85rem; }
+    .db-top__rank { width: 30px; height: 30px; flex-shrink: 0; border-radius: 9px; background: #f1f5f9; color: #64748b; display: flex; align-items: center; justify-content: center; font-size: .74rem; font-weight: 600; }
+    .db-top__rank.is-top { background: linear-gradient(135deg, #d4a73a, #e8bf4a); color: #042c57; }
+    .db-top__main { flex: 1; min-width: 0; }
+    .db-top__row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+    .db-top__title { font-size: .83rem; font-weight: 500; color: #475569; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .db-top__val { flex-shrink: 0; font-size: .78rem; font-weight: 600; color: #334155; font-variant-numeric: tabular-nums; }
+    .db-top__bar { margin-top: .45rem; height: 5px; border-radius: 9999px; background: #f1f5f9; overflow: hidden; }
+    .db-top__bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #0A6AC9, #5aa6ee); }
+
+    .db-news { display: flex; flex-direction: column; }
+    .db-news__item { display: flex; align-items: center; gap: .85rem; padding: .7rem .6rem; margin: 0 -.6rem; border-radius: 14px; transition: background-color .2s; }
+    .db-news__item + .db-news__item { border-top: 1px dashed #eef0f3; }
+    .db-news__item:hover { background: #f8fafc; }
+    .db-news__thumb { width: 52px; height: 52px; flex-shrink: 0; border-radius: 12px; overflow: hidden; background: #eef4fc; color: #0A6AC9; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .db-news__thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .db-news__main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .db-news__title { font-size: .85rem; font-weight: 500; color: #1e293b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color .2s; }
+    .db-news__item:hover .db-news__title { color: #0A6AC9; }
+    .db-news__meta { display: flex; align-items: center; gap: .6rem; margin-top: .25rem; font-size: .72rem; color: #94a3b8; }
+    .db-news__meta > span:first-child { display: inline-flex; align-items: center; gap: .3rem; }
+    .db-pill { padding: .1rem .5rem; border-radius: 9999px; font-size: .66rem; font-weight: 600; }
+    .db-pill.is-on { background: #ecfdf5; color: #15803d; }
+    .db-pill.is-off { background: #f1f5f9; color: #64748b; }
+    .db-news__go { color: #cbd5e1; transition: color .2s, transform .2s; }
+    .db-news__item:hover .db-news__go { color: #0A6AC9; transform: translateX(2px); }
 </style>
 @endpush
 
 @if($analytics['available'])
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
+    Chart.defaults.font.family = "'Instrument Sans', sans-serif";
+    Chart.defaults.color = '#94a3b8';
+
+    // Gradasi isi area di bawah garis
+    function gradasi(ctx, warna) {
+        const g = ctx.createLinearGradient(0, 0, 0, 260);
+        g.addColorStop(0, warna + '40');
+        g.addColorStop(1, warna + '00');
+        return g;
+    }
+
+    const opsiUmum = {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+            legend: { position: 'top', align: 'end', labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, boxHeight: 8, padding: 16, font: { size: 12, weight: '600' } } },
+            tooltip: { backgroundColor: '#0f172a', padding: 12, cornerRadius: 10, titleFont: { weight: '700' }, boxPadding: 6, usePointStyle: true },
+        },
+        elements: { line: { tension: .4, borderWidth: 2.5 }, point: { radius: 0, hoverRadius: 5, hoverBorderWidth: 2, hoverBackgroundColor: '#fff' } },
+        scales: {
+            y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#eef2f7' }, border: { display: false } },
+            x: { grid: { display: false }, border: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
+        },
+    };
+
     // ── Website baru (30 hari terakhir) ─────────────────────────
-    const chartNew = new Chart(document.getElementById('visitorsChart'), {
+    const ctxNew = document.getElementById('visitorsChart').getContext('2d');
+    const chartNew = new Chart(ctxNew, {
         type: 'line',
         data: {
             labels: @json($analytics['chart']['labels']),
             datasets: [
-                {
-                    label: 'Visitors',
-                    data: @json($analytics['chart']['visitors']),
-                    borderColor: '#e11d48',
-                    backgroundColor: 'rgba(225,29,72,0.08)',
-                    tension: 0.3,
-                    fill: true,
-                },
-                {
-                    label: 'Page Views',
-                    data: @json($analytics['chart']['pageViews']),
-                    borderColor: '#2563eb',
-                    backgroundColor: 'rgba(37,99,235,0.08)',
-                    tension: 0.3,
-                    fill: true,
-                }
+                { label: 'Visitors', data: @json($analytics['chart']['visitors']), borderColor: '#0A6AC9', backgroundColor: gradasi(ctxNew, '#0A6AC9'), fill: true },
+                { label: 'Page Views', data: @json($analytics['chart']['pageViews']), borderColor: '#d4a73a', backgroundColor: gradasi(ctxNew, '#d4a73a'), fill: true },
             ]
         },
-        options: {
-            responsive: true,
-            interaction: { mode: 'index', intersect: false },
-            plugins: { legend: { position: 'top' } },
-            scales: {
-                y: { beginAtZero: true, ticks: { precision: 0 } },
-                x: { ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } }
-            }
-        }
+        options: opsiUmum,
     });
 
     let chartOld = null;
 
     @if($oldWebsite['available'])
     // ── Website lama (2025 Jan-Des vs 2026 Jan-Mei) ─────────────
-    chartOld = new Chart(document.getElementById('oldWebsiteChart'), {
+    const ctxOld = document.getElementById('oldWebsiteChart').getContext('2d');
+    chartOld = new Chart(ctxOld, {
         type: 'line',
         data: {
             labels: @json($oldWebsite['labels']),
             datasets: [
-                {
-                    label: '2025',
-                    data: @json($oldWebsite['series2025']),
-                    borderColor: '#2563eb',
-                    backgroundColor: 'rgba(37,99,235,0.08)',
-                    tension: 0.3,
-                    fill: true,
-                },
-                {
-                    label: '2026 (Jan-Mei)',
-                    data: @json($oldWebsite['series2026']),
-                    borderColor: '#e11d48',
-                    backgroundColor: 'rgba(225,29,72,0.08)',
-                    tension: 0.3,
-                    fill: true,
-                    spanGaps: false,
-                }
+                { label: '2025', data: @json($oldWebsite['series2025']), borderColor: '#042c57', backgroundColor: gradasi(ctxOld, '#042c57'), fill: true },
+                { label: '2026 (Jan-Mei)', data: @json($oldWebsite['series2026']), borderColor: '#e11d48', backgroundColor: gradasi(ctxOld, '#e11d48'), fill: true, spanGaps: false },
             ]
         },
-        options: {
-            responsive: true,
-            interaction: { mode: 'index', intersect: false },
-            plugins: { legend: { position: 'top' } },
-            scales: {
-                y: { beginAtZero: true, ticks: { precision: 0 } }
-            }
-        }
+        options: opsiUmum,
     });
     @endif
 
@@ -463,22 +562,13 @@
     function showCharts(mode) {
         cardNew.classList.toggle('hidden', mode === 'old');
         cardOld.classList.toggle('hidden', mode === 'new');
-        chartGrid.classList.toggle('lg:grid-cols-2', mode === 'all');
-
-        chartTabs.forEach(function (btn) {
-            btn.classList.toggle('chart-tab-active', btn.dataset.chartTab === mode);
-        });
-
-        // Chart.js perlu di-resize setelah container tampil kembali
-        requestAnimationFrame(function () {
-            chartNew.resize();
-            if (chartOld) chartOld.resize();
-        });
+        chartGrid.classList.toggle('is-all', mode === 'all');
+        chartTabs.forEach(btn => btn.classList.toggle('chart-tab-active', btn.dataset.chartTab === mode));
+        requestAnimationFrame(() => { chartNew.resize(); if (chartOld) chartOld.resize(); });
     }
 
-    chartTabs.forEach(function (btn) {
-        btn.addEventListener('click', function () { showCharts(btn.dataset.chartTab); });
-    });
+    chartTabs.forEach(btn => btn.addEventListener('click', () => showCharts(btn.dataset.chartTab)));
+    showCharts('all');
 </script>
 @endpush
 @endif

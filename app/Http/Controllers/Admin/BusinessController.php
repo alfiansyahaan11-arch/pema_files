@@ -45,7 +45,7 @@ class BusinessController extends Controller
             'description' => ['required', 'string'],
             'icon'        => ['nullable', 'string', 'max:100'],
             'images'      => ['nullable', 'array'],
-            'images.*'    => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'images.*'    => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'tags'        => ['nullable', 'string'],
             'sort_order'  => ['nullable', 'integer', 'min:0'],
         ], [
@@ -64,13 +64,13 @@ class BusinessController extends Controller
             'images.array'         => 'Gambar tidak valid.',
             'images.*.image'       => 'File harus berupa gambar.',
             'images.*.mimes'       => 'Format gambar harus jpg, jpeg, png, atau webp.',
-            'images.*.max'         => 'Ukuran gambar maksimal :max KB.',
+            'images.*.max'         => 'Ukuran setiap foto maksimal 5MB.',
             'tags.string'          => 'Tag harus berupa teks.',
             'sort_order.integer'   => 'Urutan harus berupa angka.',
             'sort_order.min'       => 'Urutan minimal 0.',
         ]);
 
-        $validated['tags'] = $validated['tags']
+        $validated['tags'] = ! empty($validated['tags'])
             ? array_map('trim', explode(',', $validated['tags']))
             : [];
 
@@ -113,7 +113,7 @@ class BusinessController extends Controller
             'description' => ['required', 'string'],
             'icon'        => ['nullable', 'string', 'max:100'],
             'images'      => ['nullable', 'array'],
-            'images.*'    => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'images.*'    => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'tags'        => ['nullable', 'string'],
             'sort_order'  => ['nullable', 'integer', 'min:0'],
             'existing_images' => ['nullable', 'string'],
@@ -133,14 +133,14 @@ class BusinessController extends Controller
             'images.array'         => 'Gambar tidak valid.',
             'images.*.image'       => 'File harus berupa gambar.',
             'images.*.mimes'       => 'Format gambar harus jpg, jpeg, png, atau webp.',
-            'images.*.max'         => 'Ukuran gambar maksimal :max KB.',
+            'images.*.max'         => 'Ukuran setiap foto maksimal 5MB.',
             'tags.string'          => 'Tag harus berupa teks.',
             'sort_order.integer'   => 'Urutan harus berupa angka.',
             'sort_order.min'       => 'Urutan minimal 0.',
             'existing_images.string' => 'Gambar yang sudah ada tidak valid.',
         ]);
 
-        $validated['tags'] = $validated['tags']
+        $validated['tags'] = ! empty($validated['tags'])
             ? array_map('trim', explode(',', $validated['tags']))
             : [];
 
@@ -154,23 +154,35 @@ class BusinessController extends Controller
         }
         $validated['sort_order'] = $sortOrder;
 
-        if ($request->hasFile('images')) {
-            $paths = [];
-            foreach ($request->file('images') as $img) {
-                $paths[] = $img->store('businesses', 'public');
-            }
-            $validated['images'] = implode(',', $paths);
-        } elseif ($request->filled('existing_images')) {
-            $validated['images'] = $request->existing_images;
-        } else {
-            $validated['images'] = null;
+        // Foto lama yang dipertahankan (hanya path milik bisnis ini) + foto baru di belakangnya
+        $lama = $this->paths($business->images ?: $business->image);
+        $dipertahankan = array_values(array_intersect($lama, $this->paths($request->input('existing_images', ''))));
+        $baru = [];
+        foreach ((array) $request->file('images', []) as $img) {
+            $baru[] = $img->store('businesses', 'public');
+        }
+        $semua = array_merge($dipertahankan, $baru);
+        $validated['images'] = $semua ? implode(',', $semua) : null;
+        if ($business->image && ! in_array($business->image, $semua, true)) {
+            $validated['image'] = null; // foto lama (kolom image) ikut dihapus
         }
         unset($validated['existing_images']);
 
         $business->update($validated);
 
+        // Hapus file foto yang tidak dipakai lagi (setelah data tersimpan)
+        foreach (array_diff($lama, $dipertahankan) as $path) {
+            Storage::disk('public')->delete($path);
+        }
+
         return redirect()->route('admin.bisnis.index', ['category' => $business->category])
             ->with('success', 'Bidang bisnis berhasil diperbarui.');
+    }
+
+    /** "a.jpg, b.jpg" -> ['a.jpg', 'b.jpg'] */
+    private function paths(?string $value): array
+    {
+        return array_values(array_filter(array_map('trim', explode(',', (string) $value))));
     }
 
     public function destroy(Business $business)

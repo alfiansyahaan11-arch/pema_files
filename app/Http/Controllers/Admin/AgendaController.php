@@ -12,12 +12,19 @@ class AgendaController extends Controller
     {
         $agendas = Agenda::query()
             ->when($request->search, fn($q, $v) => $q->where('title', 'like', "%{$v}%"))
-            ->when($request->filter !== null, fn($q) => $q->where('is_published', $request->filter === 'published'))
+            ->when($request->filled('filter'), fn($q) => $q->where('is_published', $request->filter === 'published'))
             ->orderBy('date', 'desc')
             ->paginate(15)
             ->appends(request()->query());
 
-        return view('admin.agenda.index', compact('agendas'));
+        $stats = [
+            'total'    => Agenda::count(),
+            'publik'   => Agenda::where('is_published', true)->count(),
+            'draft'    => Agenda::where('is_published', false)->count(),
+            'mendatang' => Agenda::whereDate('date', '>=', today())->count(),
+        ];
+
+        return view('admin.agenda.index', compact('agendas', 'stats'));
     }
 
     public function create()
